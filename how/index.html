@@ -3,115 +3,127 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How This Was Made</title>
+<title>How We Thought</title>
 <link rel="icon" href="data:,">
-<meta name="description" content="How a CA and an AI worked through CBIC's GSTR-3B lock proposal together: what the AI did, where it went wrong, how each error was caught, and what only the human could add.">
+<meta name="description" content="The noting sheet behind the GSTR-3B lock filing: what the AI drafted, where it was wrong, what the human overruled, and who pressed Submit.">
 <link rel="stylesheet" href="../site.css">
 </head>
 <body>
-<a class="home" href="../">&larr; All pages</a>
-<main>
-<header class="mast">
-  <p class="kicker">GSTR-3B lock &middot; method note</p>
-  <h1>How this was made</h1>
-  <p class="dek">A Chartered Accountant and an AI read a 93-page CBIC proposal, built two explainers and an analysis, and filed suggestions with CBIC. The AI drafted, checked and built. The human decided, added what only practice teaches, and caught what the AI got wrong. This page shows the working, mistakes included.</p>
-  <p class="by">S Triyambaka Patro, Chartered Accountant &middot; with Claude (Anthropic), working in Claude Code &middot; 02-11-2026 to 30-11-2026</p>
-</header>
+<a class="home" href="../">&larr; Back to the file</a>
+<main class="sheet">
+  <header class="sheet-head">
+    <span class="k">Noting sheet &middot; File No. GST/3B-LOCK/2026</span>
+    <h1>How we thought it through</h1>
+    <p>A Chartered Accountant and an AI worked through a 93-page CBIC proposal together. This sheet is kept the way an office file is kept. The AI's notes are typed. The human's orders are in pen. Read it top to bottom and you will see who proposed, who checked, who overruled, and who signed.</p>
+    <p class="by">S Triyambaka Patro, Chartered Accountant &middot; with Claude (Anthropic), in Claude Code &middot; 02-11-2026 to 30-11-2026</p>
+  </header>
 
-<section>
-  <h2>The short version</h2>
-  <div class="split">
-    <div class="col"><h3>What the AI did</h3>
-      <ul>
-        <li>Read the 93-page proposal, including tracked changes that only show on the page images.</li>
-        <li>Built a rule-by-rule comparison: today against April 2027.</li>
-        <li>Drafted 17 positions and 6 open questions.</li>
-        <li>Built two interactive explainers, then rebuilt one after review.</li>
-        <li>Checked law against the current Act text.</li>
-        <li>Re-cut the final text to fit the MyGov form and filled it in.</li>
+  <div class="para"><div class="m"><b>Key</b>how to read</div><div class="b">
+    <div class="duo">
+      <div><h3>Typed: the AI</h3><ul>
+        <li>Read the 93 pages, including tracked changes visible only on the page images</li>
+        <li>Compared every rule, today against April 2027</li>
+        <li>Drafted 17 positions and 6 questions</li>
+        <li>Built the explainers, and rebuilt one after review</li>
+        <li>Checked the law against the current Act</li>
+        <li>Filled the MyGov form and saved a draft</li>
       </ul></div>
-    <div class="col"><h3>What the human did</h3>
-      <ul>
-        <li>Decided every position, one at a time.</li>
-        <li>Added five points the AI had not raised.</li>
-        <li>Corrected the AI where practice or the forms said otherwise.</li>
-        <li>Set the tone: no praise, field practice first.</li>
-        <li>Pressed Submit himself.</li>
+      <div class="pen"><h3>Pen: the human</h3><ul>
+        <li>Ruled on every position, one at a time</li>
+        <li>Added five points the AI never raised</li>
+        <li>Overruled the AI where practice said otherwise</li>
+        <li>Set the tone: no praise, field practice first</li>
+        <li>Logged in himself, and pressed Submit himself</li>
       </ul></div>
-  </div>
-  <p class="pull">Nothing irreversible happened without the human. The AI never pressed Submit; it saved a draft, and the person whose name goes on the filing pressed the button.</p>
-</section>
+    </div>
+  </div></div>
 
-<section>
-  <h2>1. Reading the proposal (02-11-2026)</h2>
-  <p>The consultation PDF prints the draft Rules as tracked changes: insertions in red, deletions struck through. Plain text extraction loses both, so a sentence that is being deleted reads exactly like one being added. So the rules and form changes that turn on tracked changes were read from the page images, not the extracted text, and the GSTR-1, 1A and 2B forms were read from images in full. Two examples that matter: Table 4(D)(1) of GSTR-3B is struck on the page, and the bar on changing a buyer's GSTIN in GSTR-1A is struck too.</p>
-  <p>The output was the <a href="../analysis/">analysis page</a>: 16 areas compared, 12 everyday corrections routed both ways, 17 draft views and 6 open questions, every one marked as a draft until the human ruled on it.</p>
-</section>
+  <div class="para"><div class="m"><b>Para 1</b>02-11-2026</div><div class="b">
+    <h2>Read the page, not the text dump</h2>
+    <p>The draft Rules are printed as tracked changes: additions in red, deletions struck through. Copy the text out and both vanish, so a line being deleted reads exactly like a line being added. The rules that turn on a tracked change were read from the page images, and the GSTR-1, 1A and 2B forms were read from images in full.</p>
+    <p>That is how two easy mistakes were avoided. Table 4(D)(1) of GSTR-3B is struck out on the page, and so is the bar on changing a buyer's GSTIN in GSTR-1A.</p>
+    <p>Result: the <a href="../analysis/">analysis</a>. It compares 16 areas, routes 12 everyday corrections both ways, and marks 17 views and 6 questions as "draft" until the human ruled.</p>
+  </div></div>
 
-<section>
-  <h2>2. The first explainer failed review, so it was replaced</h2>
-  <p>The first playground was a 3D "waterworks": tanks and pipes showing where each GSTR-3B number comes from, with a lever to switch from today to April 2027. It worked, and it was checked on laptop and phone. Then a second AI model was asked to review it as a designer would, with no stake in the build.</p>
-  <p>The review was blunt. Version 1 had no "you" in it, the lever was silent, correction routes ran off-screen, and one badge mixed up who has to act with who pays. Version 2 fixed all eight problems the review ranked, and the rebuild also caught a route that was simply wrong: a disputed credit note ended in the taxpayer's own tank. A second review then named the root cause that polish could not fix:</p>
-  <blockquote>Water has no owner and no clock.</blockquote>
-  <p>The questions a taxpayer brings are <em>who has to act</em> and <em>by what date</em>, and a pipe carries neither. The lever also forced people to compare two regimes from memory. Three new concepts were drawn up; the human chose the plainest one, <a href="../locked-form/">The Locked Form</a>: the real GSTR-3B tables, today and April 2027 side by side, where a locked box refuses your typing and tells you who now holds the pen. The <a href="../3d-model/">3D model</a> is kept as the earlier version.</p>
-  <p class="lesson">Lesson: an AI reviewing another AI's work, with a clear brief and no stake in it, catches real problems. The human still made the call on which design to keep.</p>
-</section>
+  <div class="para"><div class="m"><b>Para 2</b>02-11-2026</div><div class="b">
+    <h2>The first explainer was thrown out</h2>
+    <p>The first explainer was a <a href="../3d-model/">3D waterworks</a>: tanks and pipes, with a lever to switch from today to April 2027. It worked. Then a second AI was asked to review it as a designer would, with no stake in the build. It was blunt: no "you" in the model, a lever that did nothing you could feel, routes running off-screen. Version 2 fixed eight problems. A second review then found the one that polish could not fix:</p>
+    <div class="order">Water has no owner and no clock.<span class="who">The reviewer's verdict</span></div>
+    <p>A taxpayer asks two things: <em>who has to act</em> and <em>by when</em>. A pipe answers neither. Three new designs were drawn up. The human picked the plainest, <a href="../locked-form/">The Locked Form</a>: the real 3B boxes, where a locked box refuses your typing and tells you who now holds the pen.</p>
+  </div></div>
 
-<section>
-  <h2>3. Deciding the positions: an interview, not a rubber stamp (30-11-2026)</h2>
-  <p>On the deadline day the 17 draft views were still unmarked. The human first asked the AI to decide all of them on its own, then changed course a minute later:</p>
-  <blockquote>Interview me one by one for each group. That way I will also be in the loop as to what it is, what they have proposed and what you are proposing.</blockquote>
-  <p>So each view came as a card: <b>today</b>, <b>what CBIC proposes</b>, <b>the AI's recommendation</b>, and a one-word reply (yes, change, drop). The human answered each, asked for explanations where needed, and raised his own points along the way. They were parked and asked about in turn, so none was lost.</p>
+  <div class="para"><div class="m"><b>Para 3</b>30-11-2026<br>deadline day</div><div class="b">
+    <h2>An interview, not a rubber stamp</h2>
+    <p>On the last day the 17 views were still unmarked. The human first told the AI to decide them all itself. A minute later he changed the order:</p>
+    <div class="order">Interview me one by one for each group. That way I will also be in the loop as to what it is, what they have proposed and what you are proposing.<span class="who">Order of the human</span></div>
+    <p>So each view came as a card: today, what CBIC proposes, what the AI recommends. The human replied yes, change or drop. Any new point he raised was parked and taken up in turn, so nothing was lost.</p>
+  </div></div>
 
-  <h3>What the human added that the AI had not raised</h3>
-  <ol class="adds">
-    <li><b>Credit notes are many-to-many.</b> The AI proposed making credit-note-to-invoice linking mandatory. The human objected: one credit note can cover three invoices, three invoices can get two credit notes. The ask became a list of invoices per credit note, with no amount split, and a period reference for turnover discounts.</li>
-    <li><b>Credit notes issued to the wrong buyer.</b> In practice an invoice goes to one GSTIN and the credit note to another. The human asked for this to be plugged; the ask became a portal check that the credit note's GSTIN matches every linked invoice.</li>
-    <li><b>The transition gap.</b> A February 2027 invoice missed in 3B can be claimed till 30-11-2027 under s.16(4). From April 2027 there is no table to claim it in. The draft has no transition clause. This became its own concern, and later a situation in The Locked Form.</li>
-    <li><b>GSTR-3B freezes before it is filed.</b> Once "Proceed to payment" is clicked the return cannot be changed, though it is not filed. A first-time filer is stuck. This became its own ask.</li>
-    <li><b>GSTR-2B is a working statement.</b> The AI argued for generating 2B every month on principle. The human supplied the real reason: practitioners use it for reconciliation and to work out what a client who has fallen behind must pay. That became the main argument.</li>
-  </ol>
+  <div class="para"><div class="m"><b>Para 4</b>30-11-2026</div><div class="b">
+    <h2>What the human added</h2>
+    <p>Five of the strongest points in the filing were never in the AI's draft. They come from practice, not from reading the text.</p>
+    <ol class="adds">
+      <li><b>Credit notes are many-to-many.</b> The AI wanted every credit note linked to one invoice.
+        <div class="order">If we link with the invoices for B2B mandatorily, there could be one problem because there can be multiple credit note for multiple invoices... n is to n combination. So how is that possible?<span class="who">Order of the human</span></div>
+        The ask became a list of invoices for each credit note, with no amount split, and a period reference for turnover discounts.</li>
+      <li><b>Credit notes to the wrong buyer.</b>
+        <div class="order">Sometimes what people are doing is they are issuing B2B invoices to someone and credit notes to someone else. So that must be plugged here.<span class="who">Order of the human</span></div>
+        The ask became a portal check: the credit note's GSTIN must match every invoice it is linked to.</li>
+      <li><b>The transition gap.</b> A February 2027 invoice missed in 3B can be claimed till 30-11-2027 under s.16(4). From April 2027 there is no table to claim it in, and the draft has no transition clause. This became its own concern, and situation 13 in The Locked Form.</li>
+      <li><b>3B freezes before it is filed.</b>
+        <div class="order">My point is, until the return is filed with EVC or DSC... every field must be able to change.<span class="who">Order of the human</span></div>
+        Today, once you click "Proceed to payment", the return is stuck even though it is not filed. This became its own ask.</li>
+      <li><b>GSTR-2B is a working statement.</b> The AI argued on principle that 2B should be generated every month. The human gave the real reason: practitioners use 2B to reconcile, and to work out what a client who has fallen behind must pay. That became the main argument.</li>
+    </ol>
+  </div></div>
 
-  <h3>Where the human pushed back</h3>
-  <ul>
-    <li><b>Section 73, 74 or 74A?</b> The human asked whether DRC-03 Part B only works in s.73 cases, and what changes now that s.74A exists. That question sent the AI back to the draft Rule: Part B covers s.73, s.74, s.74A and s.129 payments, and the real limit sits on the buyer's side, in s.17(5)(i), which since November 2024 blocks only s.74 tax for periods up to FY 2023-24. That became an extra clarification in the filing.</li>
-    <li><b>Advances already have a route.</b> The AI's example of tax payable before an invoice was wrong: GSTR-1 Table 11A already reports advances. The human pointed it out; the question was narrowed to a confirmation.</li>
-    <li><b>No praise.</b> The AI's draft praised the five-month lead time. The human ruled that a practitioner's praise is from an interested party and does not belong in a submission. Every point became field practice, then the proposal, then the proper way, and the lead-time point turned into an ask for an unhurried, complete rollout.</li>
-  </ul>
-</section>
+  <div class="para"><div class="m"><b>Para 5</b>30-11-2026</div><div class="b">
+    <h2>Where the human pushed back</h2>
+    <ul>
+      <li><b>"What about 74A?"</b> The human asked whether DRC-03 Part B only works in s.73 cases. That sent the AI back to the draft Rule. Part B covers s.73, s.74, s.74A and s.129. The real limit sits with the buyer, in s.17(5)(i), which since November 2024 blocks only s.74 tax for periods up to FY 2023-24. This became a clarification in the filing.</li>
+      <li><b>Advances.</b> The AI used tax on an advance as an example of tax due before any invoice. The human pointed out that GSTR-1 Table 11A already reports advances, so the question was cut down to a request for confirmation.</li>
+      <li><b>No praise.</b> The AI's draft praised the five-month lead time.
+        <div class="order">Do not treat consultants' praise as praise, because those are biased parties. We should present what is the actual field practice, and what should be the actual way.<span class="who">Order of the human</span></div>
+        Every point was rewritten in three steps: field practice, then the proposal, then the proper way.</li>
+    </ul>
+  </div></div>
 
-<section>
-  <h2>4. Where the AI was wrong, and how it was caught</h2>
-  <div class="errs-wrap"><table class="errs">
-    <thead><tr><th>What went wrong</th><th>How it was caught</th><th>What changed</th></tr></thead>
-    <tbody>
-      <tr><td>A lookup read a <b>2022 copy</b> of the CGST Act and reported that s.39(1) has no "conditions and restrictions" wording. The draft argued the lock rested on thin legal ground.</td><td>A reviewer flagged the claim as unverified. The AI then read the India Code text as on 11-06-2026: the words were inserted by the <b>Finance Act 2025</b>, w.e.f. 1-10-2025.</td><td>Rewritten before Submit, as a proportionality ask. The wrong argument never reached CBIC.</td></tr>
-      <tr><td>An ask to extend PMT-10 "till the s.16(4) limit".</td><td>Checking dates: s.16(4) is the same 30 November as the s.39(9) proviso, so the ask asked for nothing.</td><td>Replaced with the GSTR-9/9C due date and a net-off in audit proceedings.</td></tr>
-      <tr><td>Page references for the commencement line and two circular paragraphs.</td><td>Matching each cite to the page footers in the PDF text.</td><td>Corrected to p 10 and pp 90-91.</td></tr>
-      <tr><td>A claim that no GSTR-2B is generated if 3B is filed before the 2B date.</td><td>Flagged as possibly unsourced; read against draft Rule 60(7).</td><td>Confirmed on the text and kept.</td></tr>
-      <tr><td>The plan assumed MyGov took 7 free-text blocks with a character limit.</td><td>The human opened the form: 14 fixed areas, word limits, separate Suggestion and Justification boxes.</td><td>The text was re-cut into 12 areas. Nothing was dropped; the word count rose.</td></tr>
-      <tr><td>A "Copy" button could report success when nothing was copied.</td><td>Code review before handover.</td><td>Now reports success only when the copy works.</td></tr>
-    </tbody>
-  </table></div>
-  <p class="lesson">Every one of these was caught before filing, by checking against a primary source: the Act, the PDF, the form itself. None was caught by trusting the AI's confidence.</p>
-</section>
+  <div class="para"><div class="m"><b>Para 6</b>30-11-2026</div><div class="b">
+    <h2>Where the AI was wrong, and how it was caught</h2>
+    <div class="reg-wrap"><table class="objections">
+      <caption>Register of objections, all cleared before filing</caption>
+      <thead><tr><th>No.</th><th>What went wrong</th><th>How it was caught</th><th>What changed</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>A lookup read a <b>2022 copy</b> of the CGST Act and said s.39(1) has no "conditions and restrictions" wording. The draft argued the lock had thin legal ground.</td><td>A reviewer flagged the claim. The AI read the India Code text as on 11-06-2026: the words came in by the <b>Finance Act 2025</b>, w.e.f. 1-10-2025.</td><td>Rewritten as a proportionality ask. The wrong argument never reached CBIC.</td></tr>
+        <tr><td>2</td><td>An ask to extend PMT-10 "till the s.16(4) limit".</td><td>Checking the dates: s.16(4) is the same 30 November as the s.39(9) proviso, so the ask asked for nothing.</td><td>Replaced with the GSTR-9/9C due date and a net-off in audit proceedings.</td></tr>
+        <tr><td>3</td><td>Wrong page numbers for the commencement line and two circular paragraphs.</td><td>Each cite matched against the PDF page footers.</td><td>Corrected to p 10 and pp 90-91.</td></tr>
+        <tr><td>4</td><td>A claim that no GSTR-2B is generated if 3B is filed before the 2B date.</td><td>Flagged as possibly unsourced; read against draft Rule 60(7).</td><td>Confirmed on the text and kept.</td></tr>
+        <tr><td>5</td><td>The plan assumed the MyGov form took 7 free-text blocks with a character limit.</td><td>The human opened the form: 14 fixed areas, word limits, separate boxes.</td><td>Re-cut into 12 areas. Nothing dropped.</td></tr>
+        <tr><td>6</td><td>A "Copy" button could say "Copied" when nothing was copied.</td><td>Code review before handover.</td><td>Now says so only when the copy works.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Every one was caught by checking a primary source: the Act, the PDF, the form itself. None was caught by trusting how sure the AI sounded.</p>
+  </div></div>
 
-<section>
-  <h2>5. Filing</h2>
-  <p>The AI opened the MyGov form in a browser it could drive, the human logged in himself, and the AI filled 12 areas and pressed only <b>Save Draft</b>. The human then pressed <b>Submit</b> on 30-11-2026, about two hours before the window closed. The filed positions, with the reasoning behind each, are in sections 4 and 5 of the <a href="../analysis/">analysis</a>.</p>
-</section>
+  <div class="para"><div class="m"><b>Para 7</b>30-11-2026<br>21:48</div><div class="b">
+    <h2>Filing</h2>
+    <p>The AI opened the MyGov form in a browser it could drive. The human logged in himself. The AI filled 12 areas and pressed only <b>Save Draft</b>. He had already ruled on every point in the interview, so he pressed <b>Submit</b>, about two hours before the window closed. The positions as filed, with the reasoning for each, are in sections 4 and 5 of the <a href="../analysis/">analysis</a>.</p>
+    <span class="init">Nothing irreversible was done without the human.</span>
+  </div></div>
 
-<section>
-  <h2>What this shows</h2>
-  <ul class="takeaways">
-    <li><b>The AI is fast and broad.</b> It read 93 pages, cross-checked forms and rules, and built working explainers in hours.</li>
-    <li><b>The AI is wrong in ordinary ways.</b> It used an outdated copy of the law, gave a wrong example, and wrote a request that asked for nothing. Each of these looks right until checked.</li>
-    <li><b>The fixes came from method, not luck.</b> Every legal statement was checked against the current Act. Every page cite was matched to the PDF. A second reviewer had no stake in the draft.</li>
-    <li><b>The human's field knowledge was decisive.</b> Five of the strongest points in the filing came from him, because they come from practice, not from the text.</li>
-    <li><b>The human held every irreversible step.</b> He decided each position, logged in himself, and pressed Submit.</li>
-  </ul>
-</section>
+  <div class="para"><div class="m"><b>Para 8</b>what this shows</div><div class="b">
+    <h2>What this shows</h2>
+    <ul class="takeaways">
+      <li><b>The AI is fast and broad.</b> It read 93 pages, cross-checked forms against rules, and built working explainers in hours.</li>
+      <li><b>The AI is wrong in ordinary ways.</b> It used an outdated copy of the law, gave a wrong example, and wrote an ask that asked for nothing. Each looked right until checked.</li>
+      <li><b>Method caught the errors, not luck.</b> Every legal statement was checked against the current Act. Every page cite was matched to the PDF. A second reviewer with no stake read the work.</li>
+      <li class="pen-ink"><b>The human's field knowledge decided the filing.</b> The five strongest points came from him.</li>
+      <li class="pen-ink"><b>The human held every irreversible step.</b> He ruled on each position, logged in, and pressed Submit.</li>
+    </ul>
+  </div></div>
+
+  <div class="closed">Filed &middot; 30-11-2026</div>
+  <p class="sheet-foot">S Triyambaka Patro, Chartered Accountant. The analysis and explainers are an independent reading of CBIC's consultation note dated 31-10-2026; figures in the explainers are illustrative. Not legal advice.</p>
 </main>
-<footer class="foot">S Triyambaka Patro, Chartered Accountant. The analysis and explainers are an independent reading of CBIC's consultation note dated 31-10-2026; figures in the explainers are illustrative. Not legal advice.</footer>
 </body>
 </html>
