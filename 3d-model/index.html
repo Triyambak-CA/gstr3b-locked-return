@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Locked Return</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A working 3D model of how GSTR-3B corrections move upstream from April 2027.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --wall: #E6E1D3; --iron: #1F2A25; --brass: #B4863A; --water: #3D7FA8; --enamel: #F4F1E8; --alarm: #B8402C;
+  --iron-2: #46534C; --hair: #C9C2AF;
+  --display: 'Saira Stencil One', 'Arial Narrow', Impact, sans-serif;
+  --body: 'Source Serif 4', Charter, Georgia, serif;
+  --mono: 'IBM Plex Mono', Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall); color: var(--iron); font-family: var(--body); }
+canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--water); outline-offset: 2px; }
+.plate { background: var(--enamel); border: 1.5px solid var(--iron); border-radius: 5px; box-shadow: inset 0 0 0 3px var(--enamel), inset 0 0 0 4px var(--hair), 0 6px 18px rgba(31,42,37,0.16); }
+.mono { font-family: var(--mono); }
+/* title */
+#title { position: fixed; top: 16px; left: 16px; width: 330px; padding: 14px 16px 12px; z-index: 5; }
+#title .kick { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--iron-2); }
+#title h1 { font-family: var(--display); font-weight: 400; font-size: 34px; line-height: 1; margin: 4px 0 6px; letter-spacing: 0.02em; }
+#title p { margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
+.reads { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; border-top: 1px solid var(--hair); padding-top: 8px; }
+.reads div { font-size: 11px; font-family: var(--mono); color: var(--iron-2); line-height: 1.3; }
+.reads b { display: block; font-size: 13px; color: var(--iron); font-weight: 600; }
+/* story */
+#story { position: fixed; top: 16px; right: 16px; width: 290px; padding: 14px 16px; z-index: 5; }
+#story .no { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--iron-2); }
+#story h2 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 2px 0 6px; line-height: 1.05; }
+#story p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.45; }
+#story .rule { font-family: var(--mono); font-size: 11.5px; border-top: 1px solid var(--hair); padding-top: 6px; color: var(--iron-2); }
+/* control panel */
+#panel { position: fixed; left: 50%; transform: translateX(-50%); bottom: 22px; width: min(980px, calc(100% - 32px)); padding: 10px 14px; z-index: 6;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 10px 18px; align-items: center; }
+.lbl { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--iron-2); display: block; margin-bottom: 3px; }
+.lever { display: inline-flex; border: 1.5px solid var(--iron); border-radius: 4px; overflow: hidden; }
+.lever button { border: 0; background: transparent; padding: 7px 12px; cursor: pointer; font-family: var(--display); font-size: 15px; letter-spacing: 0.04em; }
+.lever button[aria-pressed="true"] { background: var(--iron); color: var(--enamel); }
+.stops { display: flex; gap: 4px; flex-wrap: wrap; }
+.stops button { border: 1px solid var(--iron); background: transparent; border-radius: 3px; padding: 5px 8px; font-size: 12.5px; cursor: pointer; font-family: var(--mono); }
+.stops button[aria-current="true"] { background: var(--brass); border-color: var(--brass); color: var(--iron); font-weight: 600; }
+#play { border: 1.5px solid var(--iron); background: var(--iron); color: var(--enamel); border-radius: 4px; padding: 8px 14px; cursor: pointer; font-family: var(--display); font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+.scen { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center; border-top: 1px solid var(--hair); padding-top: 8px; }
+.scen select { width: 100%; padding: 6px 8px; border: 1px solid var(--iron); border-radius: 3px; background: #fff; font-size: 13.5px; }
+#send { border: 1.5px solid var(--water); background: var(--water); color: #fff; border-radius: 4px; padding: 7px 12px; cursor: pointer; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-family: var(--mono); font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 3px; white-space: nowrap; }
+.chip.own { color: #fff; }
+.chip.dl { border: 1.5px solid var(--iron); }
+.chip.dl.none { border-color: var(--hair); color: var(--iron-2); font-weight: 400; }
+.legend { grid-column: 1 / -1; margin: 0; font-family: var(--mono); font-size: 11px; color: var(--iron-2); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.legend .k { display: inline-block; width: 18px; height: 6px; border-radius: 3px; margin-right: 2px; }
+#banner { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); max-width: min(620px, calc(100% - 700px)); min-width: 300px; background: var(--iron); color: var(--enamel); font-family: var(--display); font-size: 19px; letter-spacing: 0.03em; line-height: 1.25; padding: 10px 18px; border-radius: 5px; text-align: center; z-index: 9; border: 2px solid var(--brass); }
+#banner.y27 { border-color: var(--alarm); }
+#hint { position: fixed; top: 90px; left: 50%; transform: translateX(-50%); max-width: min(560px, calc(100% - 700px)); min-width: 280px; background: var(--enamel); border: 1.5px solid var(--iron); border-radius: 5px; padding: 8px 14px; font-size: 14.5px; line-height: 1.4; z-index: 9; text-align: center; }
+.tag { font-weight: 600; border-width: 1.5px; }
+.tag.hatch { background: var(--brass); color: var(--iron); border-color: var(--iron); }
+#title.mini { width: auto; padding: 8px 14px; }
+#title.mini .intro, #title.mini .reads { display: none; }
+#title.mini h1 { font-size: 24px; margin: 2px 0 0; }
+#route { grid-column: 1 / -1; margin: 0; font-size: 13.5px; line-height: 1.4; min-height: 19px; }
+/* tags */
+#tags { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+.tag { position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 11px; background: var(--enamel); border: 1px solid var(--iron); border-radius: 3px; padding: 2px 6px; white-space: nowrap; opacity: 0; transition: opacity 0.2s; }
+.tag.on { background: var(--iron); color: var(--enamel); }
+/* subtitle and progress */
+#subtitle { position: fixed; left: 50%; transform: translateX(-50%); bottom: 190px; max-width: min(760px, calc(100% - 32px)); background: rgba(31,42,37,0.92); color: var(--enamel); border-radius: 999px; padding: 9px 18px; font-size: 16px; line-height: 1.35; text-align: center; z-index: 7; }
+#progress { position: fixed; left: 0; bottom: 0; height: 4px; width: 0; background: var(--brass); z-index: 8; }
+#fallback { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 360px; padding: 14px 16px; z-index: 3; font-size: 14px; display: none; }
+.illus { font-family: var(--mono); font-size: 11px; color: var(--iron-2); margin-top: 6px; }
+@media (max-height: 760px) { #title p.intro { display: none; } }
+@media (max-width: 900px) {
+  #title { width: auto; right: 16px; padding: 10px 12px; }
+  #title h1 { font-size: 26px; }
+  #title p.intro, .reads { display: none; }
+  #story { top: auto; bottom: 236px; left: 16px; right: 16px; width: auto; padding: 10px 12px; max-height: 21vh; overflow: auto; }
+  #story h2 { font-size: 19px; }
+  #story p { font-size: 13.5px; }
+  #story .rule { display: none; }
+  #panel { bottom: 10px; grid-template-columns: 1fr auto; padding: 8px 10px; gap: 6px 10px; }
+  #panel .stopwrap { grid-column: 1 / -1; order: 3; }
+  .stops button { padding: 4px 6px; font-size: 11.5px; }
+  .scen { grid-template-columns: 1fr auto; }
+  .scen .chips { grid-column: 1 / -1; justify-self: start; }
+  .legend { display: none; }
+  #banner, #hint { top: 70px; left: 16px; right: 16px; transform: none; max-width: none; min-width: 0; font-size: 15px; }
+  #hint { top: 130px; font-size: 13px; }
+  #route { font-size: 12.5px; }
+  #subtitle { bottom: auto; top: 76px; font-size: 14px; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .tag { transition: none; } }
+</style>
+</head>
+<body>
+<a href="../" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:12px Menlo,Monaco,monospace;background:#15171B;color:#ECEEEB;padding:4px 10px;text-decoration:none;opacity:.85">&larr; All pages</a>
+<canvas id="scene" aria-label="3D model of the GSTR-3B waterworks"></canvas>
+<div id="tags"></div>
+
+<header id="title" class="plate">
+  <div class="kick">A working model, GST returns</div>
+  <h1>The Locked Return</h1>
+  <p class="intro">GSTR-3B as a waterworks. Tax and credit are water. Pull the lever to see what changes from the April 2027 return period, then send a correction and watch where it has to go.</p>
+  <div class="reads">
+    <div>Lock applies from<b id="r-eff">-</b></div>
+    <div>Comments close<b id="r-close">-</b></div>
+    <div>Credit note may wait<b id="r-cn">-</b></div>
+    <div>Mismatch letters<b id="r-letters">-</b></div>
+  </div>
+</header>
+
+<aside id="story" class="plate" aria-live="polite">
+  <div class="no" id="s-no">Stop 1 of 6</div>
+  <h2 id="s-title">The plant</h2>
+  <p id="s-body"></p>
+  <div class="rule" id="s-rule"></div>
+</aside>
+
+<div id="panel" class="plate">
+  <div>
+    <span class="lbl">Lever</span>
+    <div class="lever" role="group" aria-label="Which law">
+      <button id="lens-today" aria-pressed="true">TODAY</button><button id="lens-2027" aria-pressed="false">APRIL 2027</button>
+    </div>
+  </div>
+  <div class="stopwrap">
+    <span class="lbl">Walk the plant (keys 1-6)</span>
+    <div class="stops" id="stops"></div>
+  </div>
+  <button id="play">Play the tour</button>
+  <div class="scen">
+    <select id="scenario" aria-label="Pick a correction"></select>
+    <button id="send">Send the correction</button>
+    <span class="chips"><span class="chip own" id="owner">-</span><span class="chip dl" id="deadline">-</span></span>
+    <p id="route"></p>
+    <p class="legend">Route colour shows who controls the fix: <i class="k" style="background:#B4863A"></i>You <i class="k" style="background:#3D7FA8"></i>Your supplier <i class="k" style="background:#4F8A5B"></i>Your buyer <i class="k" style="background:#B8402C"></i>The officer</p>
+  </div>
+</div>
+
+<div id="banner" hidden></div>
+<div id="hint" hidden></div>
+<div id="subtitle" hidden><span id="subtitleText"></span></div>
+<div id="progress"></div>
+<div id="fallback" class="plate">The 3D view could not start on this device. The story, the lever and the routes still work.</div>
+<script>window.SPECIMENS = {"_source": "CBIC consultation PDF source/proposal.pdf (Annexure X, dated 31-10-2026) and GSTN advisories; page refs per item", "council_meeting": {"value": "08-10-2026", "ref": "Note para 5, p3"}, "effective_from": {"value": "April 2027 return period", "ref": "Note para 7, p10"}, "consultation_closes": {"value": "30-11-2026", "ref": "Note para 9, p10; MyGov page"}, "cn_pending_today": {"value": "1 tax period (1 month or 1 quarter)", "ref": "GSTN advisory 17-10-2025, from Oct 2025 period"}, "cn_pending_2027_monthly": {"value": "till 3B of 2nd succeeding month", "ref": "Rule 60(6A)(iv)(a), p12"}, "cn_pending_2027_quarterly": {"value": "till 3B of next quarter", "ref": "Rule 60(6A)(iv)(b), p12"}, "drc03_partB_days": {"value": "7", "ref": "Rule 142(2)/(3) provisos, pp20-21; DRC-03 note 5, p81"}, "pmt10_limit": {"value": "s.39(9) proviso: 30 Nov after FY end or annual return, if earlier", "ref": "Rule 61(1B)(iv)-(v), pp17-18"}, "gstr1_correction_limit": {"value": "s.37(3): 30 Nov after FY end or annual return, if earlier", "ref": "Rule 61(1A)(ii), p17"}, "gstr2b_day": {"value": "14th of next month, only if previous 3B filed", "ref": "Rule 60(8) proviso, p15; circular 2.1.17, p88"}, "rules_omitted": {"value": "Rules 88C and 88D (DRC-01B, DRC-01C)", "ref": "Annexure A(l), p20"}, "lock_rule": {"value": "Rule 61(1A)(i) and (1B)(i): shall not be at variance", "ref": "pp16-17"}, "cn_reject_rule": {"value": "Rule 67B: supplier pays with s.50 interest from original due date", "ref": "p18"}, "cn_wait_interest": {"value": "Rule 60(6A)(v): recipient pays s.50(3) interest for the pending period if invoice ITC used", "ref": "p13"}};</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.183.2/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.183.2/examples/jsm/"}}</script>
+<script type="module">
+/* ================= engine (from playground-lab assets/lab-engine.js) ================= */
+function createLabEngine(cfg) {
+  const $ = (id) => (id ? document.getElementById(id) : null);
+  let reduced = false;
+  try { reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  const state = { pos: 0, target: 0, stop: 0, touring: false };
+  const listeners = { frame: [], stop: [] };
+  const clamp = (x) => Math.max(0, Math.min(cfg.stops - 1, x));
+  function setTarget(x, snap) { state.target = snap ? Math.round(clamp(x)) : clamp(x); if (reduced) state.pos = state.target; }
+  const ui = cfg.ui || {};
+  let tourT = 0, tourIdx = 0;
+  function playLabel() { const b = $(ui.play); if (!b) return; b.textContent = state.touring ? "Pause" : (tourT > 0 && tourT < cfg.tourLength ? "Resume the tour" : "Play the tour"); }
+  function startTour() { if (tourT <= 0 || tourT >= cfg.tourLength) { tourT = 0; tourIdx = 0; } state.touring = true; playLabel(); const s = $(ui.subtitle); if (s) s.hidden = false; }
+  function stopTour(finished) {
+    state.touring = false;
+    if (finished) { tourT = 0; tourIdx = 0; const s = $(ui.subtitle); if (s) s.hidden = true; const p = $(ui.progress); if (p) p.style.width = "0"; }
+    playLabel();
+  }
+  function userTouch() { if (!state.touring) return; stopTour(false); const t = $(ui.subtitleText); if (t) t.textContent = "Tour paused. Press Resume to carry on."; }
+  function tourTick(dt) {
+    if (!state.touring) return;
+    tourT += dt;
+    while (tourIdx < cfg.tour.length && cfg.tour[tourIdx].t <= tourT) {
+      const s = cfg.tour[tourIdx++];
+      if (s.cap) { const t = $(ui.subtitleText); if (t) t.textContent = s.cap; }
+      s.run();
+      if (!state.touring) break;
+    }
+    const p = $(ui.progress); if (p) p.style.width = Math.min(100, tourT / cfg.tourLength * 100).toFixed(2) + "%";
+  }
+  const play = $(ui.play);
+  if (play) play.addEventListener("click", (e) => { e.stopPropagation(); state.touring ? stopTour(false) : startTour(); });
+  let manual = false, last = performance.now();
+  function frame(dt) {
+    tourTick(dt);
+    const k = reduced ? 1 : 1 - Math.exp(-dt * 3.2);
+    state.pos += (state.target - state.pos) * k;
+    if (Math.abs(state.target - state.pos) < 1e-4) state.pos = state.target;
+    const s = Math.round(state.pos);
+    if (s !== state.stop) { state.stop = s; if (cfg.onStop) cfg.onStop(s); listeners.stop.forEach((fn) => fn(s)); }
+    listeners.frame.forEach((fn) => fn(dt));
+  }
+  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!manual) frame(dt); requestAnimationFrame(loop); }
+  const api = {
+    state, listeners, reduced, setTarget, userTouch,
+    tour: { start: startTour, stop: stopTour, seek(t) { tourT = t; tourIdx = 0; while (tourIdx < cfg.tour.length && cfg.tour[tourIdx].t <= t) cfg.tour[tourIdx++].run(); } },
+    step: (dt) => frame(dt), useManualClock: (on) => { manual = !!on; }, ready3D: false,
+    start() { playLabel(); if (cfg.onStop) cfg.onStop(0); requestAnimationFrame(loop); },
+  };
+  window.__lab = api;
+  return api;
+}
+
+/* ================= model ================= */
+const F = window.SPECIMENS || {};
+const fv = (k, d) => (F[k] && F[k].value) || d;
+
+// Node positions in metres (x right, y up, z towards the viewer). Shared with the scene.
+// Left side is YOU (your sales, your GSTR-1, your buyer). Right side is YOUR SUPPLIERS (their GSTR-1 into your IMS).
+const N = {
+  S: [-9, 1.4, 0], BUYJ: [-7.2, 1.4, 0], G1A: [-6, 1.4, 0], J1: [-1.2, 1.4, 0], TANK: [0, 1.3, 0], HATCH: [0, 2.75, 0], HATCH_UP: [0, 4.3, 0.4],
+  OUT: [0, 0.3, 3.0], CASH: [-1.5, 0.75, 3.9], CREDIT: [1.5, 0.75, 3.9],
+  BUYF: [-7.2, 1.4, 3.5], BUY: [-7.2, 1.25, 4.1],
+  DRC: [-3.9, 0.75, 2.6], DRCF: [-3.9, 0.9, 4.3], BUYIN: [-6.6, 0.9, 4.3],
+  B: [9, 1.4, 0], IMS: [6, 1.4, 0], J2: [1.2, 1.4, 0], PEND: [6, 0.5, 2.4],
+  REJ_UP: [6, 3.2, -1.0], REJ_R: [9.4, 3.2, -1.0], SUPB: [9.4, 1.95, -0.2],
+  RCMT: [-2.8, 1.1, -3.0], RCMTAP: [-0.9, 2.05, -0.6],
+  REV: [0.95, 0.8, 0.9], P2A: [2.8, 1.1, -3.0], P10: [4.9, 0.7, -3.0], DESK: [0, 1.0, -5.4],
+};
+const OWNERS = {
+  you: { label: "YOU", hex: "#B4863A" }, supplier: { label: "YOUR SUPPLIER", hex: "#3D7FA8" },
+  buyer: { label: "YOUR BUYER", hex: "#4F8A5B" }, officer: { label: "THE OFFICER", hex: "#B8402C" },
+};
+
+const STOPS = [
+  { name: "Plant", title: "The plant",
+    today: "You are on the left: your sales feed your GSTR-1 main. Your suppliers are on the right: their GSTR-1 reaches your IMS and becomes your GSTR-2B. Both mains meet in the GSTR-3B tank.",
+    y27: "Same plant. One change decides everything: from the April 2027 return period nothing enters the 3B tank except through the two mains and the side reservoirs.",
+    rule: "GSTR-1/1A/IFF -> GSTR-3B <- GSTR-2B (IMS). Note, pp 2-10." },
+  { name: "3B tank", title: "The 3B tank and its hatch",
+    today: "The hatch is open: you can pour in or bail out by hand, which means editing tax or credit in 3B. The gauge then swings into the red and the bell rings: DRC-01B for tax, DRC-01C for credit.",
+    y27: "The hatch is welded. 3B may not differ from GSTR-1/1A/IFF or from GSTR-2B. With nothing left to disagree, the bell is taken down: Rules 88C and 88D are omitted.",
+    rule: "Rule 61(1A)(i), 61(1B)(i), pp 16-17. Rules 88C, 88D omitted, p 20." },
+  { name: "Tax valves", title: "Your tax valves",
+    today: "GSTR-1A fixes only the current month and cannot change a buyer's GSTIN. Tax paid in an audit through DRC-03 has no clean way to reach your buyer.",
+    y27: "The GSTR-1A valve now opens for earlier months and wrong GSTINs, within s.37(3). DRC-03 Part B, within 7 days, sends audit-paid invoices straight to your buyer without touching your tank.",
+    rule: "Rule 59(1) proviso, p 11. Rule 142 provisos, pp 20-21." },
+  { name: "Your IMS", title: "Your IMS gates",
+    today: "Every supplier document stops at your IMS gate: accept, reject or keep pending. A credit note may wait one tax period. A rejected credit note goes back to your supplier.",
+    y27: "Same gates, now in the Rules. Monthly filers may hold a credit note one month longer. Interest runs both ways: on you for the wait, on the supplier if you reject.",
+    rule: "Rule 60(6A), pp 11-13. Rule 67B, p 18. GSTR-2B instruction 13, p 66." },
+  { name: "Reservoirs", title: "The side reservoirs",
+    today: "Reversals and reverse charge have portal statements, but they only advise. You can type any reclaim straight into 3B.",
+    y27: "PMT-02A caps reclaims in new Table 4(AA). PMT-02B caps reverse charge credit. Excess permanent reversals come back through PMT-10, until the s.39(9) date. A wrong balance goes to the officer on PMT-04.",
+    rule: "Rules 86C, 86D, 61(1B). PMT-02A, 02B, 04, 10, pp 72-77." },
+  { name: "Months", title: "The chain of months",
+    today: "The portal already withholds next month's GSTR-2B while this month's 3B is unfiled. That is portal practice under a GSTN advisory of 16-11-2024, not a rule.",
+    y27: "The chain becomes law. No GSTR-2B until the previous 3B is filed, and no 3B with credit until its GSTR-2B is out. One late month holds up the next.",
+    rule: "Rule 60(8) proviso, p 15. Rule 61(1) proviso, p 16." },
+];
+
+// Each correction under each law: route ("NODE" or "NODE|waypoint label"), owner (who controls the fix), deadline, caption.
+const HAND = ["HATCH_UP|YOU, BY HAND", "HATCH|THROUGH THE HATCH", "TANK|3B EDITED"];
+const SCEN = [
+  { name: "Invoice of an earlier month left out",
+    t: { r: [...HAND, "OUT", "CASH|TAX PAID"], own: "you", dl: "None", cap: "Poured into 3B by hand, often without touching GSTR-1. The bell rings later." },
+    y: { r: ["S|YOU", "BUYJ", "G1A|GSTR-1A: EARLIER MONTH", "J1", "TANK|INTO 3B BY ITSELF", "OUT", "CASH|TAX + INTEREST"], own: "you", dl: "s.37(3)", cap: "Report it in the GSTR-1A or GSTR-1 amendment table of the month you notice it. The tax flows into 3B by itself, with interest." } },
+  { name: "Duplicate B2B invoice in your GSTR-1",
+    t: { r: ["TANK|3B EDITED", "HATCH|BAILED OUT BY HAND", "HATCH_UP"], own: "you", dl: "None", cap: "Bailed out of 3B by hand. A DRC-01B letter usually follows." },
+    y: { r: ["S|YOU", "BUYJ", "G1A|DOWNWARD AMENDMENT", "BUYJ", "BUYF", "BUY|YOUR BUYER MAY REJECT IT", "BUYF", "BUYJ", "G1A", "J1", "TANK|IF REJECTED: TAX STAYS ON YOU"], own: "buyer", dl: "s.37(3)", cap: "Your downward amendment goes to your buyer's IMS. If the buyer rejects it, the tax stays on you (GSTR-2B instruction 13)." } },
+  { name: "Reverse charge liability wrong",
+    t: { r: ["RCMT|PMT-02B", "RCMTAP|YOUR OWN TAP", "TANK|ADJUSTED IN A LATER 3B"], own: "you", dl: "None", cap: "Adjusted by you in a later 3B." },
+    y: { r: ["RCMT|PMT-02B", "RCMTAP|YOUR OWN TAP", "TANK|ADJUSTED IN A LATER 3B"], own: "you", dl: "None", cap: "Still adjusted by you in a later 3B. This tap stays open (Rule 61(1A)(iii))." } },
+  { name: "Goods not yet received",
+    t: { r: ["B|YOUR SUPPLIER'S INVOICE", "IMS|ACCEPTED", "J2", "TANK|THEN REVERSED, 4(B)(2)", "REV", "P2A|RECLAIMED LATER"], own: "you", dl: "None", cap: "Accepted, then reversed in 4(B)(2) and reclaimed later." },
+    y: { r: ["B|YOUR SUPPLIER'S INVOICE", "IMS|KEEP PENDING", "PEND|WAIT FOR THE GOODS", "IMS|ACCEPT ON RECEIPT", "J2", "TANK|CREDIT FLOWS IN"], own: "you", dl: "s.16(4)", cap: "Keep it pending on your IMS and accept when the goods arrive. The draft circular says do not accept-and-reverse." } },
+  { name: "Disputed credit note from your supplier",
+    t: { r: ["B|SUPPLIER'S CREDIT NOTE", "IMS", "PEND|WAIT: 1 TAX PERIOD", "IMS|YOU REJECT", "REJ_UP", "REJ_R", "SUPB|TAX BACK ON SUPPLIER"], own: "you", dl: "1 tax period", cap: "It may wait one tax period. If you reject it, the tax goes back to your supplier." },
+    y: { r: ["B|SUPPLIER'S CREDIT NOTE", "IMS", "PEND|WAIT: YOU PAY INTEREST", "IMS|YOU REJECT", "REJ_UP", "REJ_R", "SUPB|SUPPLIER PAYS + INTEREST"], own: "you", dl: "3B of 2nd month", cap: "It may wait one month longer, but you pay interest for the wait if you used the invoice credit. If you reject it, your supplier pays the tax with interest from the original due date." } },
+  { name: "Credit note on an invoice you never claimed",
+    t: { r: ["B|SUPPLIER'S CREDIT NOTE", "IMS|ACCEPT, DECLARE AMOUNT", "J2", "TANK|NO WRONG CUT"], own: "you", dl: "None", cap: "Accept it and declare the reduced credit amount on IMS (facility since October 2025)." },
+    y: { r: ["B|SUPPLIER'S CREDIT NOTE", "IMS|ACCEPT, DECLARE AMOUNT", "J2", "TANK|NO WRONG CUT"], own: "you", dl: "None", cap: "Unchanged: accept it and declare the reduced credit amount on IMS." } },
+  { name: "Wrong IMS click, 3B already filed",
+    t: { r: [...HAND.slice(0, 2), "TANK|FIXED IN NEXT 3B"], own: "you", dl: "None", cap: "Corrected by hand in the next 3B." },
+    y: { r: ["IMS|WRONG CLICK", "REJ_UP", "REJ_R", "SUPB|ASK SUPPLIER TO RE-REPORT", "B", "IMS|ACT AGAIN", "J2", "TANK|CREDIT CORRECTED"], own: "supplier", dl: "Supplier's s.37(3)", cap: "You cannot fix it yourself. Your supplier must re-report the document; then you act on IMS again (draft circular 2.6.2 and 2.6.3)." } },
+  { name: "Short reversal of credit",
+    t: { r: ["TANK", "REV|REVERSE IN A LATER 3B"], own: "you", dl: "None", cap: "Reverse the shortfall in a later 3B, with interest." },
+    y: { r: ["TANK", "REV|REVERSE IN A LATER 3B"], own: "you", dl: "None", cap: "Unchanged: reverse the shortfall in a later 3B, with interest." } },
+  { name: "Excess permanent reversal, 4(B)(1)",
+    t: { r: [...HAND.slice(0, 2), "TANK|NETTED INFORMALLY"], own: "you", dl: "None", cap: "Netted off informally in a later month." },
+    y: { r: ["P10|PMT-10", "CREDIT|BACK TO CREDIT LEDGER"], own: "you", dl: "s.39(9) date", cap: "PMT-10 puts it back in the credit ledger, but only until the s.39(9) date. After that it is lost." } },
+  { name: "4(B)(2) used instead of 4(B)(1)",
+    t: { r: [...HAND.slice(0, 2), "TANK|FIXED AD HOC"], own: "you", dl: "None", cap: "Fixed ad hoc by editing a later 3B." },
+    y: { r: ["TANK", "REV|REVERSE IN 4(B)(1)", "P2A|PMT-02A", "TANK|RECLAIM IN 4(AA)"], own: "you", dl: "None", cap: "Reverse it in 4(B)(1) and reclaim the same amount in 4(AA) of a later 3B." } },
+  { name: "Tax paid in audit, your buyer needs credit",
+    t: { r: ["DRC|PAID IN DRC-03", "G1A|INVOICE IN GSTR-1", "J1", "TANK|SAME TAX AGAIN", "HATCH|BAILED OUT BY HAND", "HATCH_UP"], own: "you", dl: "None", cap: "Paid once in DRC-03, then the invoice in GSTR-1 adds the same tax to 3B again. People bail it out by editing 3B." },
+    y: { r: ["DRC|PAID IN DRC-03", "DRCF|PART B WITHIN 7 DAYS", "BUYIN", "BUY|YOUR BUYER GETS CREDIT"], own: "you", dl: "7 days", cap: "Declare the invoice in DRC-03 Part B within 7 days. It goes straight to your buyer's 2B; your tank is untouched, so no second payment." } },
+  { name: "Statement balance looks wrong",
+    t: { r: [...HAND.slice(0, 2), "TANK|TYPED THE RIGHT FIGURE"], own: "you", dl: "None", cap: "Type the right figure into 3B; the statements only advise." },
+    y: { r: ["P2A|BALANCE LOOKS WRONG", "DESK|PMT-04: WAIT FOR THE OFFICER"], own: "officer", dl: "No time limit", cap: "File PMT-04 and wait for the officer. Meanwhile the wrong balance caps your claim." } },
+];
+
+const APP = { lens: "today", scen: 0, onLens: [], onSend: [], onHint: [] };
+window.__app = APP;
+const $ = (id) => document.getElementById(id);
+
+function firstTouch() { $("title").classList.add("mini"); }
+function renderStory(i) {
+  const s = STOPS[i]; if (!s) return;
+  $("s-no").textContent = `Stop ${i + 1} of ${STOPS.length}  |  ${APP.lens === "today" ? "Today" : "From April 2027"}`;
+  $("s-title").textContent = s.title;
+  $("s-body").textContent = APP.lens === "today" ? s.today : s.y27;
+  $("s-rule").textContent = s.rule;
+  document.querySelectorAll("#stops button").forEach((b, k) => b.setAttribute("aria-current", k === i ? "true" : "false"));
+}
+function renderReads() {
+  const y = APP.lens !== "today";
+  $("r-eff").textContent = fv("effective_from", "April 2027").replace(" return period", "");
+  $("r-close").textContent = fv("consultation_closes", "30-11-2026");
+  $("r-cn").textContent = y ? "1 month more" : "1 tax period";
+  $("r-letters").textContent = y ? "Omitted" : "DRC-01B, 01C";
+}
+function view() { const sc = SCEN[APP.scen]; return APP.lens === "today" ? sc.t : sc.y; }
+function renderScenario() {
+  const v = view(), o = OWNERS[v.own];
+  const own = $("owner"); own.textContent = "Fixed by: " + o.label; own.style.background = o.hex;
+  const dl = $("deadline"); dl.textContent = "Deadline: " + v.dl; dl.classList.toggle("none", v.dl === "None");
+  $("route").textContent = (APP.lens === "today" ? "Today: " : "From April 2027: ") + v.cap;
+}
+function setLens(l, staged = true) {
+  if (l === APP.lens && staged) return;
+  APP.lens = l;
+  $("lens-today").setAttribute("aria-pressed", l === "today" ? "true" : "false");
+  $("lens-2027").setAttribute("aria-pressed", l === "today" ? "false" : "true");
+  renderStory(lab.state.stop); renderReads(); renderScenario();
+  APP.onLens.forEach((fn) => fn(l, staged));
+}
+function send(i) {
+  if (typeof i === "number") { APP.scen = i; $("scenario").value = String(i); }
+  renderScenario();
+  const v = view();
+  const pts = [], labels = [];
+  v.r.forEach((e) => { const [k, lab2] = e.split("|"); pts.push(N[k]); labels.push(lab2 || ""); });
+  APP.onSend.forEach((fn) => fn({ pts, labels, owner: v.own, hex: OWNERS[v.own].hex }));
+}
+APP.setLens = setLens; APP.send = send; APP.OWNERS = OWNERS;
+
+const TOUR = [
+  { t: 0, run: () => { setLens("today"); lab.setTarget(0, true); }, cap: "This is your GSTR-3B today: your tax comes in on the left, your suppliers' credit on the right." },
+  { t: 7, run: () => lab.setTarget(1, true), cap: "Today the hatch is open. You can change the number by hand." },
+  { t: 12, run: () => send(0), cap: "A missed invoice, poured straight into 3B by hand." },
+  { t: 20, run: () => {}, cap: "3B no longer matches GSTR-1. The gauge swings into the red and the bell rings: DRC-01B, DRC-01C." },
+  { t: 26, run: () => { lab.setTarget(1, true); setLens("y27"); }, cap: "From April 2027 the hatch is welded shut, and the bell comes down." },
+  { t: 33, run: () => send(0), cap: "The same missed invoice must now enter upstream, through the GSTR-1A valve." },
+  { t: 41, run: () => send(1), cap: "Your own duplicate invoice? Your buyer now decides. If the buyer rejects your correction, the tax stays on you." },
+  { t: 50, run: () => send(4), cap: "A disputed credit note waits at your IMS gate. Reject it and the tax goes back to your supplier, with interest." },
+  { t: 59, run: () => send(10), cap: "Tax paid in an audit? DRC-03 Part B, within 7 days, sends the invoice to your buyer without touching your tank." },
+  { t: 67, run: () => lab.setTarget(4, true), cap: "Reversals and reverse charge sit in their own reservoirs, with caps." },
+  { t: 73, run: () => lab.setTarget(5, true), cap: "And the months are chained: no 3B this month, no GSTR-2B next month." },
+  { t: 80, run: () => lab.setTarget(0, true), cap: "The return is locked. Every correction now has an owner and a deadline." },
+  { t: 87, run: () => lab.tour.stop(true) },
+];
+
+const lab = createLabEngine({
+  stops: STOPS.length, tour: TOUR, tourLength: 87,
+  ui: { subtitle: "subtitle", subtitleText: "subtitleText", progress: "progress", play: "play" },
+  onStop: (i) => renderStory(i),
+});
+
+// HUD wiring
+const stopsEl = $("stops");
+STOPS.forEach((s, i) => {
+  const b = document.createElement("button"); b.textContent = `${i + 1} ${s.name}`;
+  b.addEventListener("click", () => { lab.userTouch(); firstTouch(); lab.setTarget(i, true); });
+  stopsEl.appendChild(b);
+});
+SCEN.forEach((s, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = `${i + 1}. ${s.name}`; $("scenario").appendChild(o); });
+$("scenario").addEventListener("change", (e) => { lab.userTouch(); firstTouch(); APP.scen = +e.target.value; renderScenario(); });
+$("send").addEventListener("click", () => { lab.userTouch(); firstTouch(); send(); });
+$("lens-today").addEventListener("click", () => { lab.userTouch(); firstTouch(); setLens("today"); });
+$("lens-2027").addEventListener("click", () => { lab.userTouch(); firstTouch(); setLens("y27"); });
+$("play").addEventListener("click", firstTouch);
+addEventListener("keydown", (e) => {
+  if (e.target && /SELECT|INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key >= "1" && e.key <= String(STOPS.length)) { lab.userTouch(); firstTouch(); lab.setTarget(+e.key - 1, true); }
+  else if (e.key === "ArrowRight") { lab.userTouch(); lab.setTarget(lab.state.stop + 1, true); }
+  else if (e.key === "ArrowLeft") { lab.userTouch(); lab.setTarget(lab.state.stop - 1, true); }
+  else if (e.key === " ") { e.preventDefault(); firstTouch(); lab.state.touring ? lab.userTouch() : lab.tour.start(); }
+  else if (e.key === "t" || e.key === "T") { lab.userTouch(); firstTouch(); setLens(APP.lens === "today" ? "y27" : "today"); }
+});
+function layoutHUD() {
+  const st = $("story"), pn = $("panel");
+  st.style.bottom = innerWidth <= 900 ? (pn.offsetHeight + 20) + "px" : "";
+}
+addEventListener("resize", layoutHUD);
+renderReads(); renderScenario(); layoutHUD();
+lab.start();
+
+/* ================= 3D scene ================= */
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+const C = { wall: 0xE6E1D3, iron: 0x1F2A25, brass: 0xB4863A, water: 0x3D7FA8, enamel: 0xF4F1E8, alarm: 0xB8402C, stone: 0xCFC7B3, wood: 0x6B4A2E };
+const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+
+async function fontsReady() {
+  const t = new Promise((r) => setTimeout(r, 3500));
+  try { await Promise.race([Promise.all([document.fonts.load('64px "Saira Stencil One"'), document.fonts.load('600 28px "IBM Plex Mono"')]), t]); } catch (e) {}
+}
+
+async function buildScene() {
+  await fontsReady();
+  const canvas = document.getElementById("scene");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 720 ? 1.5 : 2));
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(C.wall);
+  scene.fog = new THREE.Fog(C.wall, 26, 48);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.3;
+
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 120);
+
+  // light: cool morning daylight from high windows on the left
+  scene.add(new THREE.HemisphereLight(0xF4F1E8, 0x8C8471, 0.75));
+  const key = new THREE.DirectionalLight(0xFFF6E6, 1.5);
+  key.position.set(-8, 14, 9); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 1, far: 50 });
+  key.shadow.bias = -0.0004;
+  scene.add(key);
+  const spot = new THREE.SpotLight(0xFFF1D6, 5, 14, 0.5, 0.6, 1.2);
+  spot.position.set(0, 9, 4); scene.add(spot); scene.add(spot.target);
+
+  // materials
+  const M = {
+    iron: new THREE.MeshStandardMaterial({ color: C.iron, metalness: 0.55, roughness: 0.55 }),
+    brass: new THREE.MeshStandardMaterial({ color: C.brass, metalness: 0.9, roughness: 0.32 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0xDCE7EC, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.28, depthWrite: false }),
+    water: new THREE.MeshStandardMaterial({ color: C.water, metalness: 0.1, roughness: 0.25, transparent: true, opacity: 0.85 }),
+    enamel: new THREE.MeshStandardMaterial({ color: C.enamel, roughness: 0.45 }),
+    alarm: new THREE.MeshStandardMaterial({ color: C.alarm, metalness: 0.6, roughness: 0.35 }),
+    wood: new THREE.MeshStandardMaterial({ color: C.wood, roughness: 0.7 }),
+    weld: new THREE.MeshStandardMaterial({ color: 0x8E8A80, metalness: 0.7, roughness: 0.8 }),
+  };
+
+  // room: stone floor with drawn flags, lime-washed back wall with high windows
+  const fl = document.createElement("canvas"); fl.width = fl.height = 1024;
+  { const g = fl.getContext("2d"); g.fillStyle = "#CFC7B3"; g.fillRect(0, 0, 1024, 1024); g.strokeStyle = "rgba(90,80,60,0.35)"; g.lineWidth = 3;
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, 1024); g.stroke(); g.beginPath(); g.moveTo(0, i * 128); g.lineTo(1024, i * 128); g.stroke(); } }
+  const ft = new THREE.CanvasTexture(fl); ft.colorSpace = THREE.SRGBColorSpace; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(5, 5); ft.anisotropy = aniso;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 34), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -2); floor.receiveShadow = true; scene.add(floor);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(44, 14), new THREE.MeshStandardMaterial({ color: C.wall, roughness: 0.95 }));
+  wall.position.set(0, 7, -11); wall.receiveShadow = true; scene.add(wall);
+  for (let i = -3; i <= 3; i++) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.2), new THREE.MeshBasicMaterial({ color: 0xF6F3EA }));
+    w.position.set(i * 5, 8.2, -10.95); scene.add(w);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.4, 0.02), M.iron); fr.position.set(i * 5, 8.2, -10.985); scene.add(fr);
+    for (let k = -1; k <= 1; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 3.2, 0.06), M.iron); bar.position.set(i * 5 + k * 0.55, 8.2, -10.92); scene.add(bar); }
+  }
+
+  // helpers
+  function add(m, parent) { m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m; }
+  function seg(a, b, r, mat, parent) {
+    const A = V3(a), B = V3(b), d = B.clone().sub(A), L = d.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 22), mat);
+    m.position.copy(A).add(B).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return add(m, parent);
+  }
+  function flange(p, dir, r, parent) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(r * 1.25, r * 0.28, 10, 26), M.brass);
+    m.position.copy(V3(p)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), V3(dir).normalize());
+    return add(m, parent);
+  }
+  function pipe(pts, r, mat, parent) {
+    const g = new THREE.Group();
+    for (let i = 0; i < pts.length - 1; i++) {
+      seg(pts[i], pts[i + 1], r, mat, g);
+      const d = V3(pts[i + 1]).sub(V3(pts[i]));
+      flange(V3(pts[i]).addScaledVector(d, 0.5).toArray(), d.toArray(), r, g);
+    }
+    for (let i = 1; i < pts.length - 1; i++) { const e = new THREE.Mesh(new THREE.SphereGeometry(r * 1.08, 18, 12), mat); e.position.copy(V3(pts[i])); add(e, g); }
+    (parent || scene).add(g); return g;
+  }
+  function wheel(r, parent) {
+    const g = new THREE.Group();
+    add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.12, 10, 32), M.brass), g);
+    for (let k = 0; k < 4; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(r * 2, r * 0.1, r * 0.1), M.brass); s.rotation.z = k * Math.PI / 4; add(s, g); }
+    add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r * 0.22, r * 0.3, 16).rotateX(Math.PI / 2), M.brass), g);
+    (parent || scene).add(g); return g;
+  }
+  // enamel plate with stencilled title and mono lines; set() redraws it
+  function plate(title, lines, w, pos, parent) {
+    const h = w * 0.42, cw = 640, ch = Math.round(cw * h / w);
+    const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+    const g = c.getContext("2d");
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso;
+    function draw(t, ls, warn) {
+      g.fillStyle = "#F4F1E8"; g.fillRect(0, 0, cw, ch);
+      g.strokeStyle = warn ? "#B8402C" : "#1F2A25"; g.lineWidth = 14; g.strokeRect(7, 7, cw - 14, ch - 14);
+      g.lineWidth = 2; g.strokeRect(22, 22, cw - 44, ch - 44);
+      g.fillStyle = warn ? "#B8402C" : "#1F2A25"; g.textAlign = "center"; g.textBaseline = "middle";
+      let fs = 76; g.font = `${fs}px "Saira Stencil One", Impact, sans-serif`;
+      while (g.measureText(t).width > cw - 70 && fs > 30) { fs -= 4; g.font = `${fs}px "Saira Stencil One", Impact, sans-serif`; }
+      const n = ls.length, top = n ? ch * 0.34 : ch / 2;
+      g.fillText(t, cw / 2, top);
+      g.fillStyle = "#1F2A25";
+      ls.forEach((l, i) => {
+        let ls2 = 30; g.font = `600 ${ls2}px "IBM Plex Mono", Menlo, monospace`;
+        while (g.measureText(l).width > cw - 60 && ls2 > 16) { ls2 -= 2; g.font = `600 ${ls2}px "IBM Plex Mono", Menlo, monospace`; }
+        g.fillText(l, cw / 2, ch * 0.62 + i * (ch * 0.22) - (n > 1 ? ch * 0.08 : 0));
+      });
+      tex.needsUpdate = true;
+    }
+    draw(title, lines);
+    const grp = new THREE.Group();
+    const back = add(new THREE.Mesh(new RoundedBoxGeometry(w + 0.06, h + 0.06, 0.04, 2, 0.02), M.iron), grp);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, color: 0xD9D5CB }));
+    face.position.z = 0.022; grp.add(face);
+    grp.position.copy(V3(pos)); (parent || scene).add(grp);
+    return { group: grp, set: draw };
+  }
+  function post(x, z, top, parent) { return seg([x, 0, z], [x, top, z], 0.05, M.iron, parent); }
+
+  /* ---------- the 3B tank ---------- */
+  const tank = new THREE.Group(); scene.add(tank);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.4, 48, 1, true), M.glass); glass.position.y = 1.3; glass.renderOrder = 2; tank.add(glass);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(1.04, 1.04, 1, 48), M.water); water.position.y = 0.1 + 0.8; water.scale.y = 1.6; tank.add(water);
+  [0.1, 1.3, 2.5].forEach((y) => add(new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.06, 10, 48).rotateX(Math.PI / 2), M.iron), tank).position.y = y);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.25, 0.1, 48), M.iron), tank).position.y = 0.05;
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; seg([Math.cos(a) * 1.12, 0.1, Math.sin(a) * 1.12], [Math.cos(a) * 1.12, 2.5, Math.sin(a) * 1.12], 0.035, M.iron, tank); }
+  const lid = add(new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.12, 48), M.iron), tank); lid.position.y = 2.56;
+  const neck = add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.22, 32), M.iron), tank); neck.position.y = 2.72;
+  const hatchWheel = wheel(0.36, tank); hatchWheel.rotation.x = -Math.PI / 2; hatchWheel.position.y = 2.92;
+  const weld = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.045, 8, 40).rotateX(Math.PI / 2), M.weld); weld.position.y = 2.83; weld.visible = false; tank.add(weld);
+  const strapA = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.12), M.weld); strapA.position.y = 2.98; strapA.visible = false; tank.add(strapA);
+  const strapB = strapA.clone(); strapB.rotation.y = Math.PI / 2; tank.add(strapB);
+  const tankPlate = plate("GSTR-3B", ["YOUR RETURN"], 1.7, [0, 2.0, 1.2], tank);
+  const hatchPlate = plate("HATCH OPEN", ["EDIT BY HAND"], 1.45, [0, 3.75, 0.3], tank);
+  // gauge: dial on the tank front with a needle; the brass mark is where the mains say it should be
+  const dialC = document.createElement("canvas"); dialC.width = dialC.height = 256;
+  { const g = dialC.getContext("2d"); g.fillStyle = "#F4F1E8"; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = "#1F2A25"; g.stroke();
+    g.lineWidth = 3; for (let i = -5; i <= 5; i++) { const a = -Math.PI / 2 + i * 0.22; g.beginPath(); g.moveTo(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92); g.lineTo(128 + Math.cos(a) * 110, 128 + Math.sin(a) * 110); g.stroke(); }
+    g.fillStyle = "#B4863A"; g.beginPath(); g.moveTo(128, 14); g.lineTo(118, 34); g.lineTo(138, 34); g.fill();
+    g.strokeStyle = "#B8402C"; g.lineWidth = 16; g.beginPath(); g.arc(128, 128, 100, -Math.PI / 2 + 0.35, -Math.PI / 2 + 1.15); g.stroke();
+    g.fillStyle = "#1F2A25"; g.font = '600 22px "IBM Plex Mono", monospace'; g.textAlign = "center"; g.fillText("MATCH", 128, 172); g.fillStyle = "#B8402C"; g.font = '600 17px "IBM Plex Mono", monospace'; g.fillText("MISMATCH", 128, 200); }
+  const dialT = new THREE.CanvasTexture(dialC); dialT.colorSpace = THREE.SRGBColorSpace;
+  const dial = new THREE.Mesh(new THREE.CircleGeometry(0.4, 40), new THREE.MeshStandardMaterial({ map: dialT, roughness: 0.4 }));
+  dial.position.set(0, 0.98, 1.16); tank.add(dial);
+  const dialRim = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.03, 8, 40), M.brass); dialRim.position.set(0, 0.98, 1.16); tank.add(dialRim);
+  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.01), M.iron); needle.geometry.translate(0, 0.14, 0); needle.position.set(0, 0, 0.012); dial.add(needle);
+
+  /* ---------- the two mains ---------- */
+  pipe([N.S, N.J1], 0.2, M.iron);
+  pipe([N.B, N.J2], 0.2, M.iron);
+  plate("YOUR GSTR-1", ["1A / IFF  -  YOUR TAX"], 1.5, [-4.6, 2.25, 0.25]);
+  plate("YOUR GSTR-2B", ["CREDIT VIA YOUR IMS"], 1.5, [3.4, 2.25, 0.25]);
+  add(new THREE.Mesh(new RoundedBoxGeometry(0.9, 1.1, 0.9, 2, 0.05), M.iron)).position.set(-9.4, 0.55 + 0.3, 0);
+  plate("YOU", ["YOUR SALES"], 0.95, [-9.4, 1.85, 0.48]);
+  add(new THREE.Mesh(new RoundedBoxGeometry(0.9, 1.1, 0.9, 2, 0.05), M.iron)).position.set(9.4, 0.85, 0);
+  plate("YOUR SUPPLIERS", ["THEIR GSTR-1"], 1.25, [9.4, 1.85, 0.48]);
+  [-9, -4, 3.5, 8.5].forEach((x) => { seg([x, 0, 0], [x, 1.2, 0], 0.06, M.iron); add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), M.iron)).position.set(x, 0.03, 0); });
+
+  /* ---------- tax valves (left) ---------- */
+  const g1aStem = seg([-6, 1.6, 0], [-6, 2.15, 0], 0.05, M.brass);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.5, 24).rotateZ(Math.PI / 2), M.brass)).position.set(-6, 1.4, 0);
+  const g1aWheel = wheel(0.3); g1aWheel.rotation.x = -Math.PI / 2; g1aWheel.position.set(-6, 2.2, 0);
+  const g1aPlate = plate("GSTR-1A", ["CURRENT MONTH ONLY"], 1.25, [-6, 2.95, 0.15]);
+  // DRC-03 cash box
+  const drcBox = add(new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.9, 0.8, 3, 0.06), M.iron)); drcBox.position.set(-3.9, 0.45, 2.6);
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.02), M.brass)).position.set(-3.9, 0.7, 3.01);
+  plate("DRC-03", ["PAID IN AUDIT"], 1.0, [-3.9, 1.35, 2.75]);
+  const drcLink = pipe([[-3.9, 0.9, 2.6], [-3.9, 1.4, 1.2], [-5.5, 1.4, 0.3]], 0.08, M.iron);
+  // your buyer: your GSTR-1 also feeds the buyer's IMS and 2B
+  pipe([N.BUYJ, N.BUYF, [-7.2, 1.4, 3.85]], 0.08, M.iron);
+  add(new THREE.Mesh(new RoundedBoxGeometry(1.2, 1.25, 0.9, 3, 0.06), M.iron)).position.set(-7.2, 0.62, 4.4);
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.02), M.brass)).position.set(-7.2, 0.6, 4.86);
+  plate("YOUR BUYER", ["THEIR IMS + GSTR-2B"], 1.25, [-7.2, 1.75, 4.95]);
+  const bypass = pipe([[-3.9, 0.9, 2.6], N.DRCF, N.BUYIN], 0.09, M.iron);
+  const bypassPlate = plate("DRC-03 PART B", ["7 DAYS  -  STRAIGHT TO BUYER"], 1.35, [-5.25, 1.5, 4.45]);
+  // reverse charge: PMT-02B tank and its tap
+  const rcmTank = add(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.6, 32), M.iron)); rcmTank.position.set(-2.8, 0.8, -3.0);
+  pipe([[-2.8, 1.6, -3.0], [-2.8, 2.05, -3.0], N.RCMTAP], 0.08, M.iron);
+  const rcmCap = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.07, 10, 36).rotateX(Math.PI / 2), M.brass); rcmCap.position.set(-2.8, 1.45, -3.0); add(rcmCap);
+  const rcmPlate = plate("PMT-02B", ["RCM STATEMENT  ADVISORY"], 1.3, [-2.8, 2.55, -2.65]);
+
+  /* ---------- IMS gates (right) ---------- */
+  const ims = new THREE.Group(); ims.position.set(6, 0, 0); scene.add(ims);
+  seg([-0.9, 0, 0.5], [-0.9, 2.6, 0.5], 0.08, M.iron, ims); seg([0.9, 0, 0.5], [0.9, 2.6, 0.5], 0.08, M.iron, ims);
+  seg([-0.95, 2.6, 0.5], [0.95, 2.6, 0.5], 0.08, M.iron, ims);
+  const gates = ["ACCEPT", "PENDING", "REJECT"].map((t, i) => {
+    const gp = plate(t, [], 0.52, [-0.58 + i * 0.58, 2.2 - 0, 0.56], ims);
+    return gp;
+  });
+  add(new THREE.Mesh(new RoundedBoxGeometry(1.7, 1.0, 0.5, 2, 0.04), M.iron), ims).position.set(0, 1.2, 0);
+  plate("YOUR IMS", ["ACCEPT / REJECT / PENDING"], 1.5, [0, 3.05, 0.55], ims);
+  // pending basin
+  const basin = add(new THREE.Mesh(new RoundedBoxGeometry(1.8, 0.45, 1.2, 2, 0.05), M.iron)); basin.position.set(6, 0.23, 2.4);
+  const basinW = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.05, 1.0), M.water); basinW.position.set(6, 0.44, 2.4); scene.add(basinW);
+  pipe([[6, 1.0, 0.3], [6, 0.5, 1.8]], 0.07, M.iron);
+  const pendPlate = plate("CREDIT NOTE WAIT", ["1 TAX PERIOD"], 1.4, [6, 1.15, 3.05]);
+  // reject return line, back up to the supplier
+  pipe([[6, 2.6, -0.3], N.REJ_UP, N.REJ_R, [9.4, 1.95, -0.2]], 0.09, M.iron);
+  plate("TO YOUR SUPPLIER", ["REJECTED CREDIT NOTE"], 1.45, [7.7, 3.75, -1.0]);
+  // interest meters (2027)
+  function meter(pos, label, parent) {
+    const grp = new THREE.Group(); grp.position.copy(V3(pos));
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 32).rotateX(Math.PI / 2), M.brass), grp);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.23, 32), M.enamel); face.position.z = 0.065; grp.add(face);
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.2, 0.01), M.alarm); hand.geometry.translate(0, 0.09, 0); hand.position.z = 0.075; grp.add(hand);
+    const p = plate("INTEREST", [label], 0.9, [0, -0.52, 0], grp);
+    (parent || scene).add(grp); return { grp, hand };
+  }
+  const meterBuyer = meter([7.6, 1.6, 2.4], "BUYER  R60(6A)(v)");
+  const meterSupp = meter([10.4, 2.6, 0.3], "SUPPLIER  R67B");
+
+  /* ---------- alarm bell ---------- */
+  const bellPost = post(-2.1, 1.7, 3.2);
+  const bell = new THREE.Group(); bell.position.set(-2.1, 3.15, 1.7); scene.add(bell);
+  const bellCup = add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.36, 0.42, 28, 1, true), M.alarm), bell); bellCup.material.side = THREE.DoubleSide; bellCup.position.y = -0.25;
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), M.iron), bell).position.y = -0.48;
+  const bellPlate = plate("DRC-01B / 01C", ["MISMATCH BELL"], 1.15, [-2.1, 3.75, 1.75]);
+
+  /* ---------- reversal tap, PMT-02A, PMT-10, officer ---------- */
+  pipe([[0.75, 0.8, 0.8], N.REV], 0.06, M.brass);
+  const revWheel = wheel(0.14); revWheel.position.set(1.05, 0.98, 1.0);
+  plate("4(B)", ["REVERSAL"], 0.6, [1.55, 0.75, 1.15]);
+  const p2a = add(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.6, 32), M.iron)); p2a.position.set(2.8, 0.8, -3.0);
+  pipe([N.REV, [2.0, 0.8, 0.9], [2.8, 0.5, -2.3]], 0.06, M.iron);
+  const reclaimPipe = pipe([[2.8, 1.6, -3.0], [2.8, 2.05, -3.0], [0.9, 2.05, -0.6]], 0.08, M.iron);
+  const p2aCap = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.07, 10, 36).rotateX(Math.PI / 2), M.brass); p2aCap.position.set(2.8, 1.45, -3.0); add(p2aCap);
+  const p2aPlate = plate("PMT-02A", ["REVERSAL STATEMENT  ADVISORY"], 1.3, [2.8, 2.55, -2.65]);
+  const p10 = new THREE.Group(); scene.add(p10);
+  add(new THREE.Mesh(new RoundedBoxGeometry(0.8, 1.0, 0.6, 2, 0.04), M.iron), p10).position.set(4.9, 0.5, -3.0);
+  const p10Wheel = wheel(0.2, p10); p10Wheel.position.set(4.9, 0.7, -2.65);
+  pipe([[4.9, 0.25, -2.7], [4.9, 0.25, 1.5], [1.5, 0.25, 3.5]], 0.06, M.iron, p10);
+  plate("PMT-10", ["UNTIL S.39(9) DATE"], 1.15, [4.9, 1.45, -2.65], p10);
+  const desk = new THREE.Group(); scene.add(desk);
+  add(new THREE.Mesh(new RoundedBoxGeometry(1.8, 0.08, 0.9, 2, 0.02), M.wood), desk).position.set(0, 0.85, -5.4);
+  [[-0.8, -0.38], [0.8, -0.38], [-0.8, 0.38], [0.8, 0.38]].forEach(([x, z]) => add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.85, 0.07), M.wood), desk).position.set(x, 0.42, -5.4 + z));
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.36), M.enamel), desk).position.set(0.3, 0.92, -5.35);
+  plate("PMT-04", ["THE OFFICER  -  NO TIME LIMIT"], 1.5, [0, 1.22, -4.82], desk);
+
+  /* ---------- ledgers ---------- */
+  pipe([[0, 0.3, 1.0], [0, 0.3, 3.0], [-1.5, 0.3, 3.0]], 0.09, M.iron);
+  pipe([[0, 0.3, 3.0], [1.5, 0.3, 3.0]], 0.09, M.iron);
+  [[-1.5, "CASH LEDGER"], [1.5, "CREDIT LEDGER"]].forEach(([x, t]) => {
+    add(new THREE.Mesh(new RoundedBoxGeometry(1.2, 1.3, 0.8, 2, 0.05), M.iron)).position.set(x, 0.65, 3.9);
+    for (let k = 0; k < 3; k++) add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.02), M.brass)).position.set(x, 0.35 + k * 0.38, 4.31);
+    plate(t, [], 1.1, [x, 1.6, 4.0]);
+  });
+
+  /* ---------- chain of months ---------- */
+  const months = ["APR", "MAY", "JUN", "JUL", "AUG", "SEP"];
+  const chain = months.map((m, i) => {
+    const x = -5 + i * 2, grp = new THREE.Group(); grp.position.set(x, 0, -9.6); scene.add(grp);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.3, 32, 1, true), M.glass), grp).position.y = 0.75;
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1, 32), M.water); w.position.y = 0.1 + 0.45; w.scale.y = 0.9; grp.add(w);
+    add(new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.05, 8, 32).rotateX(Math.PI / 2), M.iron), grp).position.y = 1.4;
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.6, 0.1, 32), M.iron), grp).position.y = 0.05;
+    const lp = plate(m, ["3B FILED"], 0.9, [0, 1.95, 0.05], grp);
+    let gate = null;
+    if (i < months.length - 1) {
+      seg([x + 0.5, 0.6, -9.6], [x + 1.5, 0.6, -9.6], 0.07, M.iron);
+      gate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.4), M.brass); gate.position.set(x + 1, 0.6, -9.6); add(gate);
+    }
+    return { grp, w, lp, gate };
+  });
+  const chainPlate = plate("NO 3B, NO NEXT 2B", ["PORTAL PRACTICE"], 1.8, [0, 2.75, -9.3]);
+
+  return { THREE, renderer, scene, camera, spot, M, plate, parts: {
+    water, hatchWheel, weld, strapA, strapB, hatchPlate, needle, g1aWheel, g1aPlate, bypass, bypassPlate, drcLink,
+    rcmCap, rcmPlate, gates, pendPlate, basinW, meterBuyer, meterSupp, bell, bellPost, bellPlate, revWheel, reclaimPipe, p2aCap, p2aPlate, p10, p10Wheel,
+    chain, chainPlate, tankPlate } };
+}
+
+/* ================= motion ================= */
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+async function init3D() {
+  const ctx = await buildScene();
+  const { renderer, scene, camera, spot, M, parts: P } = ctx;
+  const APPX = window.__app;
+  const RED = lab.reduced;
+
+  /* ---- camera: stop keys plus an override layer (lever event or a correction's route) ---- */
+  const KEYS = [
+    [[0, 8.5, 16.5], [0, 1.3, -1]], [[3.4, 5.0, 8.2], [0, 1.6, 0]], [[-5.4, 5.2, 11.2], [-5.4, 1.4, 1.8]],
+    [[6.8, 4.2, 8.4], [6, 1.4, 1.0]], [[0.9, 7.6, 4.6], [0.9, 0.7, -3.9]], [[0, 5.8, -3.4], [0, 0.9, -9.6]],
+  ].map(([p, t]) => ({ p: new THREE.Vector3(...p), t: new THREE.Vector3(...t) }));
+  const HATCH_KEY = { p: new THREE.Vector3(1.8, 4.6, 4.6), t: new THREE.Vector3(0, 2.6, 0) };
+  const camP = new THREE.Vector3(), camT = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const ovP = new THREE.Vector3(), ovT = new THREE.Vector3();
+  let ovW = 0, scenCam = null, flash = null, time = 0;
+  function narrowScale(p, t, e) {
+    const aspect = innerWidth / innerHeight;
+    if (aspect < 1.5) { tmp.copy(p).sub(t).multiplyScalar(Math.pow(1.5 / aspect, e)); p.copy(t).add(tmp); }
+  }
+  function cameraAt(d) {
+    const i = Math.min(KEYS.length - 2, Math.max(0, Math.floor(d))), f = smooth(0, 1, d - i);
+    camP.copy(KEYS[i].p).lerp(KEYS[i + 1].p, f); camT.copy(KEYS[i].t).lerp(KEYS[i + 1].t, f);
+    camP.y += Math.sin(f * Math.PI) * 0.4;
+    narrowScale(camP, camT, d < 0.5 ? 0.65 : 0.5);
+  }
+  // a stop click clears any correction view
+  const baseSetTarget = lab.setTarget;
+  lab.setTarget = (x, s) => { scenCam = null; baseSetTarget(x, s); };
+  function routeKey(pts) {
+    const box = new THREE.Box3(); pts.forEach((p) => box.expandByPoint(p));
+    const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const span = Math.max(s.x * 1.05, s.z * 1.3, s.y * 1.6, 4.5);
+    const t = c.clone(); t.y = Math.max(0.1, c.y - 1.0);
+    const p = t.clone().add(new THREE.Vector3(0.12, 0.62, 1).normalize().multiplyScalar(span * 1.25 + 2.5));
+    narrowScale(p, t, innerHeight > innerWidth ? 0.75 : 0.5);
+    return { p, t };
+  }
+
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.45, 1.6));
+  composer.addPass(new OutputPass());
+  function resize() {
+    const w = innerWidth, h = innerHeight, portrait = h > w;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, w < 720 ? 1.5 : 2));
+    renderer.setSize(w, h, false); composer.setSize(w, h);
+    camera.aspect = w / h;
+    scene.fog.near = portrait ? 55 : 30; scene.fog.far = portrait ? 120 : 60; camera.far = portrait ? 160 : 120;
+    if (portrait) camera.setViewOffset(w, h, 0, h * 0.2, w, h); else if (w < 900) camera.setViewOffset(w, h, 0, h * 0.12, w, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
+  addEventListener("resize", resize); resize();
+
+  /* ---- banner and hint ---- */
+  const banner = document.getElementById("banner"), hint = document.getElementById("hint");
+  let bannerT = 0, hintT = 0;
+  function showBanner(txt, y27) { banner.textContent = txt; banner.classList.toggle("y27", !!y27); banner.hidden = false; bannerT = 3.6; }
+  function showHint(txt) { hint.textContent = txt; hint.hidden = false; hintT = 4.5; }
+
+  /* ---- lens: TODAY or APRIL 2027, staged as an event at the hatch ---- */
+  let lens = "today", needleTarget = 0, bellSwing = 0, meterSpin = 0, weldT = 1, bellFall = 1;
+  const bellHome = P.bell.position.clone();
+  function setWeld(k) { // 0 = open, 1 = welded
+    const s = Math.max(0.001, k);
+    P.strapA.scale.set(s, 1, 1); P.strapB.scale.set(s, 1, 1); P.weld.scale.setScalar(Math.max(0.001, k));
+    P.weld.visible = P.strapA.visible = P.strapB.visible = k > 0.01;
+  }
+  function applyLens(l, staged) {
+    lens = l; const y = l !== "today";
+    P.hatchPlate.set(y ? "WELDED" : "HATCH OPEN", y ? ["RULE 61(1A) / (1B)"] : ["EDIT BY HAND"], y);
+    P.g1aPlate.set("GSTR-1A", y ? ["EARLIER MONTHS + GSTIN FIX"] : ["CURRENT MONTH ONLY"]);
+    P.bypass.visible = P.bypassPlate.group.visible = y; P.drcLink.visible = !y;
+    P.rcmCap.visible = y; P.rcmPlate.set("PMT-02B", y ? ["CAPS RCM CREDIT  R86D"] : ["RCM STATEMENT  ADVISORY"]);
+    P.p2aCap.visible = y; P.reclaimPipe.visible = y; P.p2aPlate.set("PMT-02A", y ? ["CAPS 4(AA) RECLAIM  R86C"] : ["REVERSAL STATEMENT  ADVISORY"]);
+    P.pendPlate.set("CREDIT NOTE WAIT", y ? ["+1 MONTH FOR MONTHLY FILERS"] : ["1 TAX PERIOD"]);
+    P.meterBuyer.grp.visible = P.meterSupp.grp.visible = y;
+    P.p10.visible = y;
+    P.bellPlate.set(y ? "BELL TAKEN DOWN" : "DRC-01B / 01C", y ? ["R88C, R88D OMITTED"] : ["MISMATCH BELL"]);
+    P.chainPlate.set("NO 3B, NO NEXT 2B", y ? ["RULE 60(8) + RULE 61(1)"] : ["PORTAL PRACTICE"]);
+    needleTarget = 0; bellSwing = 0;
+    if (staged) { clearRoute(); scenCam = null; }
+    if (y) {
+      if (staged && !RED) { weldT = 0; bellFall = 0; flash = { key: HATCH_KEY, until: time + 3.0 }; showBanner("FROM APRIL 2027 THE 3B HATCH IS WELDED - RULE 61(1A)/(1B). THE MISMATCH BELL COMES DOWN.", true); }
+      else { weldT = 1; bellFall = 1; setWeld(1); P.bell.visible = false; }
+    } else {
+      weldT = 1; setWeld(0); bellFall = 1; P.bell.visible = true; P.bell.position.copy(bellHome); P.bell.rotation.set(0, 0, 0);
+      if (staged && !RED) { flash = { key: HATCH_KEY, until: time + 2.4 }; showBanner("TODAY: THE HATCH OPENS. YOU MAY EDIT 3B, AND THE BELL RINGS ON A MISMATCH.", false); }
+    }
+  }
+  // the chain: June's 3B is unfiled, so July's gate stays shut and later months stay dry
+  P.chain.forEach((c, i) => {
+    if (i === 2) c.lp.set("JUN", ["3B NOT FILED"], true);
+    else if (i > 2) { c.lp.set(["APR", "MAY", "JUN", "JUL", "AUG", "SEP"][i], ["NO 2B YET"]); c.w.scale.y = 0.15; c.w.position.y = 0.1 + 0.075; }
+    if (i === 2 && c.gate) { c.gate.scale.set(1, 1.6, 1.2); c.gate.material = M.alarm; }
+  });
+  APPX.onLens.push(applyLens); applyLens(APPX.lens, false);
+
+  /* ---- a correction: route ribbon in the owner's colour, then the drop, with waypoint tags ---- */
+  const LIFT = new THREE.Vector3(0, 0.34, 0);
+  const ribbon = new THREE.Group(); scene.add(ribbon);
+  const dropMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xB4863A, emissiveIntensity: 5, roughness: 0.2 });
+  const drop = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), dropMat); drop.visible = false; scene.add(drop);
+  const dropLight = new THREE.PointLight(0xFFE9B8, 3, 3.5); drop.add(dropLight);
+  const tagsEl = document.getElementById("tags");
+  let route = null, segL = [], routeLen = 0, routeS = 0, hold = 0, release = 0, speed = 1, tags = [], flags = {}, pendDone = false;
+  const spin = { hatch: 0, g1a: 0, p10: 0, rev: 0 };
+  const near = (a, b) => a.distanceTo(b) < 0.05;
+  const NP = (k) => new THREE.Vector3(...N[k]);
+  function clearRoute() {
+    while (ribbon.children.length) { const m = ribbon.children.pop(); m.geometry.dispose(); }
+    tags.forEach((t) => t.el.remove()); tags = []; route = null; drop.visible = false;
+  }
+  function pointAt(s, out) {
+    let acc = 0;
+    for (let i = 0; i < route.length - 1; i++) {
+      if (acc + segL[i] >= s) { out.copy(route[i]).lerp(route[i + 1], segL[i] ? (s - acc) / segL[i] : 0); return i; }
+      acc += segL[i];
+    }
+    out.copy(route[route.length - 1]); return route.length - 1;
+  }
+  function cumAt(i) { let a = 0; for (let k = 0; k < i; k++) a += segL[k]; return a; }
+  APPX.onSend.push(({ pts, labels, hex }) => {
+    clearRoute();
+    const col = new THREE.Color(hex);
+    route = pts.map((a) => new THREE.Vector3(...a).add(LIFT));
+    segL = []; routeLen = 0;
+    for (let i = 0; i < route.length - 1; i++) { const L = route[i].distanceTo(route[i + 1]); segL.push(L); routeLen += L; }
+    const rmat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, transparent: true, opacity: 0.9, roughness: 0.4 });
+    for (let i = 0; i < route.length - 1; i++) {
+      if (segL[i] < 1e-3) continue;
+      const d = route[i + 1].clone().sub(route[i]);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, segL[i], 10), rmat);
+      m.position.copy(route[i]).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      ribbon.add(m);
+      const j = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), rmat); j.position.copy(route[i + 1]); ribbon.add(j);
+    }
+    dropMat.emissive.copy(col); dropLight.color.copy(col);
+    labels.forEach((txt, i) => {
+      if (!txt) return;
+      const el = document.createElement("div"); el.className = "tag"; el.textContent = txt;
+      el.style.borderColor = hex; tagsEl.appendChild(el);
+      tags.push({ el, p: route[i].clone().add(new THREE.Vector3(0, 0.25, 0)), at: cumAt(i), shown: false });
+    });
+    const raw = pts.map((a) => new THREE.Vector3(...a));
+    flags = { hatch: raw.some((p) => near(p, NP("HATCH"))), pend: raw.some((p) => near(p, NP("PEND"))), g1a: raw.some((p) => near(p, NP("G1A"))),
+      p10: raw.some((p) => near(p, NP("P10"))), rev: raw.some((p) => near(p, NP("REV"))), rej: raw.some((p) => near(p, NP("REJ_R"))) };
+    scenCam = routeKey(route); flash = null;
+    routeS = 0; hold = 0; pendDone = false; speed = routeLen / 5.5;
+    release = RED ? 0 : 1.3;
+    drop.position.copy(route[0]); drop.visible = true;
+    if (RED) { routeS = routeLen; tags.forEach((t) => (t.shown = true)); }
+  });
+
+  /* ---- the signature moment: try the hatch wheel ---- */
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let jiggle = 0;
+  const wheelTag = document.createElement("div"); wheelTag.className = "tag hatch"; wheelTag.textContent = "TRY THE WHEEL"; tagsEl.appendChild(wheelTag);
+  const wheelAnchor = new THREE.Vector3(0.55, 3.15, 0.3);
+  function hitWheel(e) {
+    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return ray.intersectObject(P.hatchWheel, true).length > 0;
+  }
+  renderer.domElement.addEventListener("pointerdown", (e) => {
+    lab.userTouch();
+    if (!hitWheel(e)) return;
+    document.getElementById("title").classList.add("mini");
+    if (lens === "today") { spin.hatch = 3; showHint("Today the wheel turns: you may edit 3B by hand. The portal compares it with GSTR-1 and GSTR-2B later."); }
+    else { jiggle = 0.9; showHint("From April 2027 the wheel will not turn. Rule 61(1A) and (1B) weld the hatch; every correction must enter upstream."); }
+  });
+  let mx = 0, my = 0;
+  addEventListener("pointermove", (e) => {
+    mx = (e.clientX / innerWidth - 0.5); my = (e.clientY / innerHeight - 0.5);
+    if (e.target === renderer.domElement) renderer.domElement.style.cursor = hitWheel(e) ? "pointer" : "";
+  });
+  renderer.domElement.addEventListener("wheel", () => lab.userTouch(), { passive: true });
+
+  function place(el, p, show) {
+    tmp.copy(p).project(camera);
+    const vis = show && tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
+    el.style.opacity = vis ? "1" : "0";
+    const r = renderer.domElement.getBoundingClientRect();
+    const oy = camera.view && camera.view.enabled ? 0 : 0;
+    el.style.transform = `translate(${((tmp.x * 0.5 + 0.5) * r.width).toFixed(1)}px,${((-tmp.y * 0.5 + 0.5) * r.height + oy).toFixed(1)}px) translate(-50%,-100%)`;
+  }
+
+  /* ---- per frame ---- */
+  lab.listeners.frame.push((dt) => {
+    time += dt;
+    // camera: stop path, blended toward the override (lever flash first, then a correction's view)
+    cameraAt(lab.state.pos);
+    if (flash && time > flash.until) flash = null;
+    const key = flash ? flash.key : scenCam;
+    const k = RED ? 1 : 1 - Math.exp(-dt * 3.0);
+    if (key) { if (ovW < 0.001) { ovP.copy(camP); ovT.copy(camT); } ovP.lerp(key.p, k); ovT.lerp(key.t, k); ovW += (1 - ovW) * k; }
+    else ovW += (0 - ovW) * k;
+    if (ovW > 0.001) { camP.lerp(ovP, ovW); camT.lerp(ovT, ovW); }
+    camera.position.copy(camP); camera.position.x += mx * 0.4; camera.position.y -= my * 0.2;
+    camera.lookAt(camT);
+    spot.position.set(camT.x, 8.5, camT.z + 3); spot.target.position.copy(camT);
+
+    // lever event: straps weld on, then the bell drops and is taken away
+    if (weldT < 1) { weldT = Math.min(1, weldT + dt / 1.1); setWeld(smooth(0.35, 1, weldT)); }
+    if (bellFall < 1) {
+      bellFall = Math.min(1, bellFall + dt / 1.6);
+      const f = smooth(0.45, 0.85, bellFall);
+      P.bell.position.set(bellHome.x - 0.5 * f, bellHome.y - (bellHome.y - 0.3) * f * f, bellHome.z + 0.5 * f);
+      P.bell.rotation.z = 1.3 * f;
+      P.bell.visible = bellFall < 0.98;
+    }
+
+    // the drop
+    if (route) {
+      if (release > 0) release -= dt;
+      else {
+        if (flags.pend && !pendDone && hold <= 0) { pointAt(routeS, tmp); if (tmp.distanceTo(NP("PEND").add(LIFT)) < 0.15) { hold = 1.4; pendDone = true; } }
+        if (hold > 0) hold -= dt; else routeS = Math.min(routeLen, routeS + speed * dt);
+      }
+      pointAt(routeS, drop.position);
+      tags.forEach((t) => { if (!t.shown && routeS >= t.at - 0.05 && release <= 0) t.shown = true; });
+      if (release <= 0) {
+        if (flags.g1a) spin.g1a = 1; if (flags.p10) spin.p10 = 1; if (flags.rev) spin.rev = 1;
+        if (flags.hatch && lens === "today") spin.hatch = 1.5;
+        if (flags.rej && lens !== "today") meterSpin = 1;
+      }
+      if (routeS >= routeLen && hold <= 0 && release <= 0) {
+        if (flags.hatch && lens === "today") { needleTarget = 0.75; bellSwing = 4.5; P.bellPlate.set("DRC-01B / 01C", ["RINGING: MISMATCH"], true); }
+        flags = {};
+      }
+    }
+    // tags: on narrow screens show only the latest one reached
+    const shown = tags.filter((t) => t.shown);
+    tags.forEach((t) => place(t.el, t.p, t.shown && (innerWidth >= 720 || t === shown[shown.length - 1])));
+    place(wheelTag, wheelAnchor, lab.state.stop === 1 && !route && !flash && ovW < 0.2);
+
+    // wheels, gauge, bell, meters
+    P.hatchWheel.rotation.z += spin.hatch * dt * 3; spin.hatch = Math.max(0, spin.hatch - dt * 0.8);
+    if (jiggle > 0) { jiggle -= dt; P.hatchWheel.rotation.z = Math.sin(time * 45) * 0.2 * Math.min(1, jiggle / 0.5); }
+    P.g1aWheel.rotation.z += spin.g1a * dt * 3; spin.g1a = Math.max(0, spin.g1a - dt * 0.8);
+    P.p10Wheel.rotation.z += spin.p10 * dt * 3; spin.p10 = Math.max(0, spin.p10 - dt * 0.8);
+    P.revWheel.rotation.z += spin.rev * dt * 3; spin.rev = Math.max(0, spin.rev - dt * 0.8);
+    P.needle.rotation.z += (-needleTarget - P.needle.rotation.z) * Math.min(1, dt * 2.5);
+    if (lens === "today" && bellSwing > 0) {
+      bellSwing -= dt; P.bell.rotation.z = Math.sin(time * 9) * 0.7 * Math.min(1, bellSwing);
+      if (bellSwing <= 0) { P.bell.rotation.z = 0; P.bellPlate.set("DRC-01B / 01C", ["MISMATCH BELL"]); }
+    }
+    if (meterSpin > 0) { P.meterBuyer.hand.rotation.z -= dt * 2.5; P.meterSupp.hand.rotation.z -= dt * 2.5; meterSpin = Math.max(0, meterSpin - dt * 0.3); }
+    P.water.position.y = 0.9 + Math.sin(time * 1.3) * 0.01;
+    P.basinW.position.y = 0.44 + Math.sin(time * 1.7) * 0.006;
+    if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) banner.hidden = true; }
+    if (hintT > 0) { hintT -= dt; if (hintT <= 0) hint.hidden = true; }
+
+    composer.render();
+    if (!lab.ready3D) lab.ready3D = true;
+  });
+}
+
+init3D().catch((e) => {
+  console.error(e);
+  lab.error3D = String(e && e.message || e);
+  document.getElementById("fallback").style.display = "block";
+});
+</script>
+</body>
+</html>

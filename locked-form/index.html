@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Locked Form</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="GSTR-3B box by box: what you may still type, and who sets the rest, from the April 2027 return period.">
+<style>
+:root {
+  --paper: #F3F1EA; --ink: #1C1F22; --rule: #B9B5A8; --locked: #E4E2DA; --muted: #55595E;
+  --carbon: #2F5D8A; --letter: #A8382A; --field: #FFFDF7; --hl: #FBEFC9; --band: #E9E6DC;
+  --serif: Charter, "Iowan Old Style", Georgia, serif;
+  --mono: Menlo, "SF Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: #D9D6CC; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif); font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums lining-nums; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--carbon); outline-offset: 2px; }
+.mono { font-family: var(--mono); }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 24px 32px 40px; }
+
+/* header */
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 32px; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: 12px; }
+header h1 { margin: 0; font-size: 30px; line-height: 1.1; }
+header .sub { margin: 4px 0 0; color: var(--muted); max-width: 760px; }
+header .meta { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; line-height: 1.6; }
+
+/* walkthrough */
+.walk { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.walk .lbl { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.walk .steps { display: flex; gap: 4px; }
+.walk .steps button { width: 30px; height: 28px; border: 1px solid var(--ink); background: var(--field); cursor: pointer; font-family: var(--mono); font-size: 12.5px; border-radius: 0; }
+.walk .steps button[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.walk .nav { border: 1px solid var(--ink); background: var(--paper); padding: 4px 12px; cursor: pointer; font-size: 13px; border-radius: 0; }
+.walk .say { flex: 1 1 360px; font-size: 14.5px; min-height: 21px; }
+.walk .say b { font-weight: 700; }
+
+/* layout */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 28px; margin-top: 14px; align-items: start; }
+.note { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+
+/* the form */
+table.form { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.form th { font-weight: 600; text-align: left; padding: 7px 10px; border-bottom: 1.5px solid var(--ink); font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; vertical-align: bottom; }
+.form td { padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.form td.code { width: 74px; font-family: var(--mono); font-size: 12px; }
+.form td.cell { width: 240px; }
+.form tr.sec td { background: var(--band); font-weight: 600; font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; padding: 6px 10px; }
+.form tr.hl td { background: var(--hl); }
+.form tr.new td.code { color: var(--carbon); font-weight: 700; }
+.form tr.new .tagnew { font-family: var(--mono); font-size: 11px; color: var(--carbon); margin-left: 6px; }
+.form tr.struck td.desc, .form tr.struck td.code { color: var(--muted); text-decoration: line-through; }
+.form tr.calc td { font-weight: 700; }
+
+.box { display: flex; align-items: center; gap: 6px; height: 32px; border: 1px solid var(--ink); background: var(--field); padding: 0 8px; position: relative; width: 100%; text-align: left; cursor: text; border-radius: 0; }
+.box input { border: 0; background: transparent; width: 100%; min-width: 0; height: 100%; font-variant-numeric: tabular-nums; padding: 0; outline: none; }
+.box:focus-within { outline: 2px solid var(--carbon); outline-offset: 1px; }
+.box .prov { font-family: var(--mono); font-size: 11px; color: var(--carbon); white-space: nowrap; margin-left: auto; }
+.box .val { white-space: nowrap; }
+.box.locked { background: var(--locked); border-color: var(--rule); cursor: pointer; }
+.box.locked .val { margin-left: 4px; }
+.box.mine .prov { color: var(--ink); }
+.box.dashed { border-style: dashed; background: transparent; color: var(--muted); cursor: default; }
+.box.diff { border-color: var(--letter); }
+.lock { width: 10px; height: 12px; border: 1.5px solid var(--muted); border-radius: 2px 2px 1px 1px; position: relative; flex: none; margin-top: 4px; }
+.lock::before { content: ""; position: absolute; left: 1px; top: -7px; width: 5px; height: 6px; border: 1.5px solid var(--muted); border-bottom: none; border-radius: 4px 4px 0 0; }
+.refused { animation: shake 0.36s ease; outline: 2px solid var(--ink) !important; outline-offset: 1px; }
+.refused::after { content: attr(data-why); position: absolute; left: -1px; top: 31px; z-index: 3; font-family: var(--mono); font-size: 11px; background: var(--ink); color: var(--paper); padding: 1px 6px; white-space: nowrap; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.formfoot { margin-top: 12px; display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.formfoot p { flex: 1 1 380px; margin: 0; font-size: 13px; color: var(--muted); }
+.reset { border: 1px solid var(--ink); background: var(--paper); padding: 4px 10px; font-size: 12.5px; cursor: pointer; border-radius: 0; }
+
+/* DRC letter */
+.letter { position: fixed; left: 32px; bottom: 24px; width: 260px; background: #fff; border: 1px solid var(--ink); box-shadow: 4px 4px 0 var(--rule); padding: 10px 12px 10px; font-family: var(--mono); font-size: 11.5px; line-height: 1.45; transform: rotate(-1.5deg); z-index: 20; }
+.letter b { display: block; color: var(--letter); font-size: 12.5px; letter-spacing: 0.06em; margin-bottom: 2px; }
+.letter button { margin-top: 6px; border: 1px solid var(--ink); background: var(--paper); font-family: var(--mono); font-size: 11px; padding: 1px 8px; cursor: pointer; border-radius: 0; }
+.letter.drop { animation: drop 0.5s cubic-bezier(.2,.8,.3,1.2); }
+@keyframes drop { from { transform: translateY(-160px) rotate(4deg); opacity: 0; } to { transform: translateY(0) rotate(-1.5deg); opacity: 1; } }
+
+/* rail */
+.rail { position: sticky; top: 12px; }
+.card { border: 1.5px solid var(--ink); background: var(--field); padding: 14px 16px; }
+.card h2 { margin: 0 0 4px; font-size: 17px; line-height: 1.3; }
+.card .lead { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; }
+.kv { display: grid; grid-template-columns: 104px 1fr; gap: 6px 10px; font-size: 13.5px; margin: 8px 0 0; }
+.kv dt { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; padding-top: 2px; }
+.kv dd { margin: 0; }
+.src { margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 6px; }
+.branch { margin-top: 10px; border-top: 1px dashed var(--rule); padding-top: 8px; font-size: 13.5px; }
+.branch .bl { font-weight: 600; }
+.branch button { border: 1px solid var(--ink); background: var(--paper); padding: 3px 10px; margin: 6px 6px 2px 0; font-size: 13px; cursor: pointer; border-radius: 0; }
+.branch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.branch .out { margin: 6px 0 0; min-height: 20px; }
+
+/* owner marks: a drawn mark plus a printed word */
+.mk { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; flex: none; }
+.mk.you { background: var(--ink); border-radius: 50%; }
+.mk.sup { background: var(--ink); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.mk.buy { border: 1.5px solid var(--ink); }
+.mk.off { border: 1.5px solid var(--ink); transform: rotate(45deg) scale(0.85); }
+
+/* date strip */
+.strip { margin-top: 10px; border-top: 1px dashed var(--rule); padding-top: 8px; }
+.strip .t { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.strip svg { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }
+.strip text { font-family: var(--mono); font-size: 10.5px; fill: var(--ink); }
+.strip .ax text { fill: var(--muted); }
+
+/* situations */
+.list { margin-top: 16px; border-top: 1.5px solid var(--ink); }
+.list h3 { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; margin: 10px 0 4px; color: var(--muted); font-weight: 600; }
+.list .hint { font-size: 12.5px; color: var(--muted); margin: 0 0 6px; }
+.sit { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--rule); padding: 6px 4px; cursor: pointer; font-size: 13px; border-radius: 0; }
+.sit:hover { background: var(--band); }
+.sit[aria-pressed="true"] { background: var(--hl); }
+.sit .n { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.sit .w { display: flex; align-items: center; white-space: nowrap; font-size: 12.5px; }
+.legend { margin-top: 10px; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.legend span { display: inline-flex; align-items: center; }
+footer { margin-top: 28px; border-top: 1px solid var(--rule); padding-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; }
+  .letter { left: 16px; bottom: 16px; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 16px 16px 32px; }
+  header h1 { font-size: 24px; }
+  header .meta { text-align: left; }
+  .form thead { display: none; }
+  .form, .form tbody, .form tr, .form td { display: block; width: 100%; }
+  .form tr { border-bottom: 1px solid var(--rule); padding: 6px 0 8px; }
+  .form tr.sec { padding: 0; }
+  .form td { border: 0; padding: 3px 4px; }
+  .form td.cell { width: 100%; }
+  .form td.cell::before { content: attr(data-col); display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+  .form td.code { display: inline-block; width: auto; }
+  .form td.desc { display: inline; }
+  .kv { grid-template-columns: 1fr; gap: 2px; }
+  .kv dd { margin-bottom: 6px; }
+  .letter { left: 16px; right: 16px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .refused, .letter.drop { animation: none; } }
+@media print { .walk, .reset, .letter, .branch button { display: none; } html, body { background: #fff; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<a href="../" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:12px Menlo,Monaco,monospace;background:#15171B;color:#ECEEEB;padding:4px 10px;text-decoration:none;opacity:.85">&larr; All pages</a>
+<div class="wrap">
+<header>
+  <div>
+    <h1>The Locked Form</h1>
+    <p class="sub">GSTR-3B, the same boxes, under both rules. Click any box and type. Today the box takes your figure. From April 2027 most boxes answer back: who sets them, how to change them, by when, and who pays the interest.</p>
+  </div>
+  <div class="meta">Draft CBIC rules, 57th GST Council 08-10-2026<br>Applies from the April 2027 return period<br>Comments close 30-11-2026</div>
+</header>
+
+<div class="walk" aria-label="Walk me through">
+  <span class="lbl">Walk me through</span>
+  <div class="steps" id="steps"></div>
+  <button class="nav" id="next">Start</button>
+  <p class="say" id="say">Five short steps, or click any box yourself.</p>
+</div>
+
+<div class="grid">
+  <main>
+    <p class="note" id="status">Figures are illustrative tax amounts in Rs for one month (April 2027 return period). Today's boxes start at the auto-filled figure.</p>
+    <table class="form" id="form">
+      <thead><tr><th>Table</th><th>Line</th><th>Today (editable)</th><th>From April 2027 (who sets it)</th></tr></thead>
+      <tbody id="formbody"></tbody>
+    </table>
+    <div class="formfoot">
+      <p>Also changed in the form: Table 4(AA) is new; 4(D)(1) is omitted; 4(C) becomes 4(A) + 4(AA) - 4(B). Reverse charge credit is capped by the PMT-02B balance, reclaims by the PMT-02A balance. The DRC-01B and DRC-01C letters go (Rules 88C and 88D omitted).</p>
+      <button class="reset" id="reset">Reset the figures</button>
+    </div>
+  </main>
+
+  <aside class="rail">
+    <div class="card" id="card" aria-live="polite"></div>
+    <div class="list">
+      <h3>Thirteen corrections: who holds the pen</h3>
+      <p class="hint">Click one to see the route today and from April 2027.</p>
+      <div id="sits"></div>
+      <div class="legend"><span><i class="mk you"></i>You</span><span><i class="mk sup"></i>Your supplier</span><span><i class="mk buy"></i>Your buyer</span><span><i class="mk off"></i>The officer</span></div>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  <span>Rule 61(1A)/(1B) pp 16-17; Rules 60(6A), 67B, 86C, 86D, 142; GSTR-2B instruction 13 p 66; GSTR-3B Table 4 p 71; draft circular paras 2.1-2.7 pp 82-93. Figures illustrative.</span>
+  <span>Companion: <a href="../analysis/">the analysis</a></span>
+</footer>
+</div>
+<div id="letter" class="letter" hidden></div>
+<script>
+/* All figures illustrative tax amounts in Rs for the April 2027 return period (FY 2027-28).
+   Dates: 3B due 20-05-2027; s.37(3), s.39(9) proviso and s.16(4) last date for FY 2027-28 = 30-11-2028
+   (or the annual return date, if earlier). Sources: consultation PDF page refs in each "src". */
+window.LF = {
+  caps: { pmt02b: 0, pmt02a: 6000 },  // opening balances in the two statements (illustrative)
+  lines: [
+    { sec: "3.1 Outward supplies and inward supplies on reverse charge (Rs)" },
+    { code: "3.1(a)", desc: "Outward taxable supplies", val: 151200, today: { src: "GSTR-1", rule: "88C" }, y: { type: "locked", prov: "= GSTR-1", why: "set by GSTR-1" },
+      rail: { title: "3.1(a) is set by your GSTR-1.", lead: "From April 2027 this box copies GSTR-1, 1A and IFF. It cannot differ from them.",
+        who: ["you", "You, through your own GSTR-1. For a downward amendment of a B2B invoice, your buyer can still undo it."],
+        how: "Amend in GSTR-1A before filing 3B (now also for earlier months and a wrong buyer GSTIN), or in the amendment table of the GSTR-1 for the month you notice it.",
+        win: "s.37(3): 30-11-2028 for an FY 2027-28 invoice.", int: "s.50 on late tax, on you, from the original 3B due date.",
+        src: "Rule 59(1) proviso p 11; Rule 61(1A)(i)-(ii) pp 16-17; GSTR-2B instruction 13 p 66" },
+      todayRail: "Today this box is auto-filled from GSTR-1 and you may overwrite it. If the tax you show falls below GSTR-1 by more than the notified limit, the portal sends DRC-01B (Rule 88C)." },
+    { code: "3.1(b)", desc: "Zero-rated supplies", val: 0, today: { src: "GSTR-1", rule: "88C" }, y: { type: "locked", prov: "= GSTR-1", why: "set by GSTR-1" },
+      rail: { title: "3.1(b) is set by your GSTR-1.", lead: "Credit notes, debit notes and advances now carry their nature of supply in GSTR-1, so they land in the right 3B table without a manual fix.",
+        who: ["you", "You, through GSTR-1 or GSTR-1A."], how: "Report or amend in GSTR-1, 1A or IFF.", win: "s.37(3): 30-11-2028.", int: "s.50 on any late tax, on you.",
+        src: "Note para 5(i) pp 3-4; Annexure B GSTR-1 pp 22-40" },
+      todayRail: "Today auto-filled from GSTR-1 and editable. Credit notes and advances are not split by nature of supply, so this table is often fixed by hand." },
+    { code: "3.1(d)", desc: "Inward supplies, reverse charge", val: 15000, today: { src: null }, y: { type: "mine", prov: "you, still", why: "" },
+      rail: { title: "3.1(d) is still yours.", lead: "Reverse charge tax is the one liability you still declare and correct in 3B itself.",
+        who: ["you", "You."], how: "Correct an omission or error in the 3B of the month you notice it (adjust the later return).", win: "s.39(9) proviso: 30-11-2028.", int: "s.50 on late tax, on you.",
+        src: "Rule 61(1A)(iii) p 17" },
+      todayRail: "Today self-declared, as from April 2027. The tax paid here feeds the reverse charge statement (PMT-02B from April 2027)." },
+    { sec: "4. Eligible ITC (Rs)" },
+    { code: "4(A)(1)", desc: "Import of goods", val: 12000, today: { src: "GSTR-2B", rule: "88D" }, y: { type: "locked", prov: "= GSTR-2B", why: "set by GSTR-2B" },
+      rail: { title: "4(A)(1) is set by GSTR-2B.", lead: "Bills of entry reach your IMS. You can accept them or keep them pending, but not reject them: you filed them yourself.",
+        who: ["you", "You, on IMS."], how: "Accept a pending bill of entry on IMS before filing 3B, then regenerate GSTR-2B.", win: "s.16(4): 30-11-2028.", int: "None.",
+        src: "Rule 60(6A)(i) p 12; draft circular 2.1.3 p 84" },
+      todayRail: "Today auto-filled from GSTR-2B and editable. If credit here exceeds GSTR-2B beyond the notified limit, DRC-01C follows (Rule 88D)." },
+    { code: "4(A)(2)", desc: "Import of services (reverse charge)", val: 0, today: { src: null }, y: { type: "cap", prov: "cap: PMT-02B", why: "", capKey: "rcm" },
+      rail: { title: "4(A)(2) is yours, up to a cap.", lead: "4(A)(2) plus 4(A)(3) cannot exceed the reverse charge tax in 3.1(d) this month plus the PMT-02B balance.",
+        who: ["you", "You, within the cap. A wrong balance goes to the officer on PMT-04."], how: "Declare it; the portal refuses anything above the cap.", win: "s.16(4): 30-11-2028.", int: "None.",
+        src: "Rule 86D pp 19; GSTR-3B instruction 6 p 71; PMT-02B p 73" },
+      todayRail: "Today self-declared with no cap. The reverse charge statement on the portal only advises." },
+    { code: "4(A)(3)", desc: "Inward supplies, reverse charge", val: 15000, today: { src: null }, y: { type: "cap", prov: "cap: PMT-02B", why: "", capKey: "rcm" },
+      rail: { title: "4(A)(3) is yours, up to a cap.", lead: "4(A)(2) plus 4(A)(3) cannot exceed 3.1(d) this month plus the PMT-02B balance. Try typing more than that.",
+        who: ["you", "You, within the cap. A wrong balance goes to the officer on PMT-04."], how: "Declare it; the portal refuses anything above the cap.", win: "s.16(4): 30-11-2028.", int: "None.",
+        src: "Rule 86D p 19; GSTR-3B instruction 6 p 71" },
+      todayRail: "Today self-declared with no cap. Claiming more reverse charge credit than tax paid is caught only in scrutiny." },
+    { code: "4(A)(4)", desc: "Inward supplies from ISD", val: 3000, today: { src: "GSTR-2B", rule: "88D" }, y: { type: "locked", prov: "= GSTR-2B", why: "set by GSTR-2B" },
+      rail: { title: "4(A)(4) is set by GSTR-2B.", lead: "Comes from your ISD's GSTR-6. Credit the ISD marks ineligible now flows to 4(D)(2) instead, so you no longer reverse it again.",
+        who: ["you", "You, on IMS; the ISD for the figures."], how: "Ask the ISD to correct GSTR-6.", win: "s.16(4): 30-11-2028.", int: "None.",
+        src: "Note para 5(ix) p 9; GSTR-2B pp 60-61" },
+      todayRail: "Today auto-filled from GSTR-2B and editable. Ineligible ISD credit is not in 2B, so recipients reverse it again in 4(B)(1)." },
+    { code: "4(A)(5)", desc: "All other ITC", val: 96500, today: { src: "GSTR-2B", rule: "88D" }, y: { type: "locked", prov: "= GSTR-2B", why: "refused, R61(1B)" },
+      rail: { title: "4(A)(5) is set by GSTR-2B.", lead: "GSTR-2B is built from your clicks on IMS. To change the figure you change what feeds it, not the box.",
+        who: ["sup", "You on IMS before filing. After filing, only your supplier can fix a wrong click by re-reporting."], how: "Accept, reject or keep pending on IMS, then regenerate GSTR-2B before filing 3B.", win: "s.16(4): 30-11-2028; credit notes may wait till the 3B of the second month after.", int: "s.50(3) on you for a pending credit note, if you used the invoice credit.",
+        src: "Rule 60(6A) pp 11-13; Rule 61(1B)(i) p 17; draft circular 2.1-2.2, 2.6 pp 84-91" },
+      todayRail: "Today auto-filled from GSTR-2B and editable. Claim more than 2B beyond the notified limit and DRC-01C follows (Rule 88D)." },
+    { code: "4(AA)", desc: "Reclaim of ITC reversed earlier", isNew: true, val: 0, today: { src: null, none: true }, y: { type: "cap", prov: "cap: PMT-02A", why: "", capKey: "p2a" },
+      rail: { title: "4(AA) is new, and capped.", lead: "Credit reversed earlier in 4(B)(2) is reclaimed here, never above the PMT-02A balance. It replaces the 4(A)(5) plus 4(D)(1) route of Circular 170/02/2022.",
+        who: ["you", "You, within the PMT-02A balance."], how: "Declare the reclaim; the portal refuses anything above the balance.", win: "A later 3B; s.39(9) for rectifications.", int: "None.",
+        src: "Rule 86C pp 18-19; GSTR-3B Table 4 and instruction 7 pp 70-71" },
+      todayRail: "Not in today's form. Today a reclaim goes into 4(A)(5) and is shown again in 4(D)(1) (Circular 170/02/2022)." },
+    { code: "4(B)(1)", desc: "Reversal, permanent (R38, 42, 43, s.17(5))", val: 4000, today: { src: null }, y: { type: "mine", prov: "you; excess via PMT-10", why: "" },
+      rail: { title: "4(B)(1) is still yours.", lead: "Permanent reversals stay self-assessed. An excess reversal now has a route back: PMT-10.",
+        who: ["you", "You."], how: "Short reversal: add it in a later 3B with interest. Excess: file PMT-10.", win: "PMT-10 only until the s.39(9) date: 30-11-2028.", int: "s.50(3) on a short reversal, on you.",
+        src: "Rule 61(1B)(iv)-(v) pp 17-18; PMT-10 pp 76-77; draft circular 2.7 pp 91-93" },
+      todayRail: "Today self-assessed. An excess reversal has no formal route back; it is netted informally in a later month." },
+    { code: "4(B)(2)", desc: "Reversal, temporary (to reclaim later)", val: 0, today: { src: null }, y: { type: "mine", prov: "you; goes to PMT-02A", why: "" },
+      rail: { title: "4(B)(2) is still yours.", lead: "Temporary reversals (unpaid suppliers, Rule 37 and 37A) are credited to PMT-02A, from which 4(AA) reclaims.",
+        who: ["you", "You."], how: "Reverse here; reclaim later in 4(AA). Goods not yet received: keep the invoice pending on IMS instead.", win: "A later 3B.", int: "s.50(3) if under-reversed.",
+        src: "Rule 86C(2) p 19; draft circular 2.3.4 p 89" },
+      todayRail: "Today self-assessed. The reversal statement exists on the portal but only advises." },
+    { code: "4(C)", desc: "Net ITC available", calc: true, val: 0, today: { src: null }, y: { type: "calc", prov: "4A + 4AA - 4B", why: "computed" },
+      rail: { title: "4(C) is computed.", lead: "Net ITC = 4(A) + 4(AA) - 4(B). It goes to your electronic credit ledger.", who: ["you", "Nobody types it."], how: "Change the lines above it.", win: "-", int: "-", src: "Draft circular 2.5 p 90; GSTR-3B Table 4 p 71" },
+      todayRail: "Today 4(C) = 4(A) - 4(B)." },
+    { code: "4(D)(1)", desc: "ITC reclaimed (Circular 170 route)", struck: true, val: 0, today: { src: null }, y: { type: "struck", prov: "omitted; use 4(AA)", why: "omitted" },
+      rail: { title: "4(D)(1) is omitted.", lead: "Reclaims move to the new Table 4(AA).", who: ["you", "-"], how: "Use 4(AA).", win: "-", int: "-", src: "GSTR-3B Table 4 p 71 (struck on the page)" },
+      todayRail: "Today a reclaim shown in 4(A)(5) is repeated here for information (Circular 170/02/2022)." },
+    { code: "4(D)(2)", desc: "Ineligible ITC: s.16(4), place of supply, ISD", val: 2500, today: { src: "GSTR-2B" }, y: { type: "locked", prov: "= GSTR-2B", why: "set by GSTR-2B" },
+      rail: { title: "4(D)(2) is set by GSTR-2B.", lead: "Time-barred credit, place-of-supply mismatches and now ineligible ISD credit are shown here automatically. You do not reverse them again.",
+        who: ["you", "Nobody: information only."], how: "-", win: "-", int: "-", src: "GSTR-2B instructions pp 64-69; draft circular 2.3.3 p 89" },
+      todayRail: "Today auto-filled for s.16(4) and place-of-supply cases; ineligible ISD credit is not included." },
+  ],
+  sits: [
+    { n: 1, name: "Invoice of an earlier month left out", lines: ["3.1(a)"], who: [["you", "You, s.37(3)"]],
+      today: "You add the tax in a later 3B by hand, often without touching GSTR-1. DRC-01B may follow.", y27: "You report it in GSTR-1A or the GSTR-1 amendment table of the month you notice it. The tax flows into 3B by itself.",
+      win: { t: ["later 3B, s.39(9)", "2028-11-30"], y: ["GSTR-1A / 1, s.37(3)", "2028-11-30"] }, int: "s.50 on the late tax, on you, from 20-05-2027 under both rules.", src: "Rule 61(1A)(ii) p 17" },
+    { n: 2, name: "Duplicate B2B invoice in your GSTR-1", lines: ["3.1(a)"], who: [["buy", "Your buyer"]],
+      today: "You pay the right figure in 3B. DRC-01B usually follows.", y27: "You file a downward amendment. It reaches your buyer's IMS. If the buyer rejects it, the tax is added back to you.",
+      win: { t: ["later 3B, s.39(9)", "2028-11-30"], y: ["s.37(3), but the buyer's click decides", "2028-11-30"] }, int: "No new interest, but tax you never owed stays paid if the buyer rejects.",
+      play: { who: "Play your buyer", a: ["Accepts", "Your 3.1(a) falls in the next return by itself. Done."], b: ["Rejects", "The tax is added back to you in your next return (GSTR-2B instruction 13). You have no route of your own."] },
+      src: "GSTR-2B instruction 13 p 66" },
+    { n: 3, name: "Reverse charge liability wrong", lines: ["3.1(d)"], who: [["you", "You"]],
+      today: "You adjust it in a later 3B.", y27: "Unchanged: you adjust it in a later 3B. This is the one liability you still correct in 3B.",
+      win: { t: ["later 3B, s.39(9)", "2028-11-30"], y: ["later 3B, s.39(9)", "2028-11-30"] }, int: "s.50 on underpaid tax, on you.", src: "Rule 61(1A)(iii) p 17" },
+    { n: 4, name: "Goods not yet received", lines: ["4(A)(5)", "4(B)(2)"], who: [["you", "You, s.16(4)"]],
+      today: "You accept the invoice, reverse it in 4(B)(2), and reclaim later.", y27: "You keep it pending on IMS and accept when the goods arrive. The draft circular says do not accept-and-reverse.",
+      win: { t: ["s.16(4)", "2028-11-30"], y: ["pending on IMS, s.16(4)", "2028-11-30"] }, int: "None.", src: "Draft circular 2.1.4 and 2.3.4 pp 84, 89" },
+    { n: 5, name: "Disputed credit note from your supplier", lines: ["4(A)(5)"], who: [["you", "You decide"], ["sup", "both pay interest"]],
+      today: "It may wait one tax period. If you reject it, the tax goes back to your supplier.", y27: "It may wait one month longer. You pay interest for the wait if you used the invoice credit; if you reject, your supplier pays the tax with interest from the original due date.",
+      win: { t: ["pending 1 tax period", "2027-06-20"], y: ["till 3B of 2nd month; deemed accepted", "2027-07-31"] }, int: "From April 2027: s.50(3) on you for the wait; s.50 on the supplier on rejection (Rule 67B).",
+      play: { who: "Decide as the recipient", a: ["Accept", "Your credit falls by the note. If you had used the invoice credit, you pay s.50(3) interest for the time it waited."], b: ["Reject", "Your supplier pays the tax back with s.50 interest from the original due date (Rule 67B)."] },
+      src: "Rule 60(6A)(iv)-(v) pp 12-13; Rule 67B p 18" },
+    { n: 6, name: "Credit note on an invoice you never claimed", lines: ["4(A)(5)"], who: [["you", "You"]],
+      today: "Accept it and declare the reduced credit amount on IMS (facility since October 2025).", y27: "Unchanged.",
+      win: { t: ["none", "none"], y: ["none", "none"] }, int: "None.", src: "Draft circular 2.6.1 p 90" },
+    { n: 7, name: "Wrong IMS click, 3B already filed", lines: ["4(A)(5)"], who: [["sup", "Your supplier"]],
+      today: "You correct the credit figure in your next 3B. Nobody else is involved.", y27: "You cannot fix it yourself. Your supplier must re-report the document; then you act on IMS again.",
+      win: { t: ["next 3B, s.39(9)", "2028-11-30"], y: ["supplier's s.37(3)", "2028-11-30"] }, int: "None on you, but the credit is lost if the supplier does nothing.",
+      play: { who: "Play your supplier", a: ["Re-reports in GSTR-1A", "It appears in your next GSTR-2B. Accept it on IMS and 4(A)(5) rises by itself."], b: ["Ignores you", "The credit is lost. There is no self-help route (draft circular 2.6.2-2.6.3)."] },
+      src: "Draft circular 2.6.2-2.6.3 pp 90-91" },
+    { n: 8, name: "Short reversal of credit", lines: ["4(B)(1)"], who: [["you", "You"]],
+      today: "Reverse the shortfall in a later 3B, with interest.", y27: "Unchanged.",
+      win: { t: ["any later 3B", "open"], y: ["any later 3B", "open"] }, int: "s.50(3) on you.", src: "Draft circular 2.7.1 p 91" },
+    { n: 9, name: "Excess permanent reversal, 4(B)(1)", lines: ["4(B)(1)"], who: [["you", "You, s.39(9)"]],
+      today: "Netted off informally in a later month. No formal route.", y27: "File PMT-10; the credit returns to your electronic credit ledger. After the s.39(9) date it is lost.",
+      win: { t: ["informal, no route", "informal"], y: ["PMT-10, s.39(9)", "2028-11-30"] }, int: "None.",
+      play: { who: "Play yourself", a: ["File PMT-10 by 30-11-2028", "The credit comes back to your electronic credit ledger."], b: ["Find it in December 2028", "Too late: the s.39(9) date has passed and the credit is lost."] },
+      src: "Rule 61(1B)(iv) pp 17-18; PMT-10 pp 76-77" },
+    { n: 10, name: "4(B)(2) used instead of 4(B)(1)", lines: ["4(B)(1)", "4(B)(2)", "4(AA)"], who: [["you", "You"]],
+      today: "Fixed ad hoc by editing a later 3B.", y27: "Reverse the amount in 4(B)(1) and reclaim the same amount in 4(AA) of a later 3B.",
+      win: { t: ["ad hoc", "informal"], y: ["later 3B, s.39(9)", "2028-11-30"] }, int: "None.", src: "Draft circular 2.7.2 p 91" },
+    { n: 11, name: "Tax paid in audit; your buyer needs credit", lines: ["3.1(a)"], who: [["you", "You, 7 days"]],
+      today: "You pay in DRC-03. Reporting the invoice in GSTR-1 then adds the same tax to 3B again, so people edit 3B to avoid paying twice.", y27: "Declare the invoice in DRC-03 Part B within 7 days. It goes to your buyer's GSTR-2B without adding to your 3B.",
+      win: { t: ["no route (edit 3B)", "none"], y: ["Part B, 7 days (paid 10-09-2027)", "2027-09-17"] }, int: "s.50 on the late tax is still payable (DRC-03 note 7).",
+      play: { who: "Play yourself", a: ["Declare within 7 days", "The invoice reaches your buyer's 2B. No second payment."], b: ["Miss the 7 days", "The draft gives no other route. Reporting the invoice in GSTR-1 would add the same tax to 3B again."] },
+      src: "Rule 142(2)-(3) provisos pp 20-21; DRC-03 Part B pp 80-81" },
+    { n: 12, name: "Statement balance looks wrong", lines: ["4(AA)", "4(A)(3)"], who: [["off", "The officer, no limit"]],
+      today: "You type the right figure into 3B; the statements only advise.", y27: "You file PMT-04 and wait. Meanwhile the wrong balance caps your claim.",
+      win: { t: ["none (edit 3B)", "none"], y: ["PMT-04, no time limit for the officer", "nolimit"] }, int: "None, but the claim stays capped.",
+      play: { who: "Play the officer", a: ["Corrects the balance", "The cap lifts; claim the credit in a later 3B."], b: ["Stays silent", "PMT-04 sets no time limit. The wrong balance keeps capping your claim."] },
+      src: "Rules 86C(5), 86D(5) pp 19; PMT-04 pp 74-75" },
+    { n: 13, name: "Credit of a pre-April 2027 invoice, not yet claimed", lines: ["4(A)(5)"], who: [["you", "You, but no table"]],
+      today: "A February 2027 invoice sat in your February GSTR-2B and you missed it in that 3B. You claim it in any later 3B, in 4(A)(5), till 30-11-2027 (s.16(4) for FY 2026-27).", y27: "From the April 2027 return period, 4(A)(5) must equal that month's GSTR-2B. The February document is not in it, and the draft has no transition clause, so there is no table to claim it in. Only a document still pending on IMS can be accepted now and flow into the current GSTR-2B.",
+      win: { title: "Window to claim a February 2027 invoice (FY 2026-27), seen from May 2027", t: ["s.16(4), FY 2026-27", "2027-11-30"], y: ["no table, unless still pending on IMS", "none"] }, int: "None, but the credit is lost though still within the s.16(4) time limit.",
+      play: { who: "Play yourself", a: ["Kept it pending on IMS", "Accept it on IMS before filing the April 2027 3B; it enters that month's GSTR-2B and 4(A)(5) rises by itself."], b: ["Accepted it earlier but never claimed", "It already sat in February's GSTR-2B. No later GSTR-2B carries it, so the lock leaves no route to the credit."] },
+      src: "Commencement, Note p 10; Rule 61(1B)(i) p 17 (no transition clause)" },
+  ],
+};
+</script>
+<script>
+(function () {
+  const D = window.LF, $ = (id) => document.getElementById(id);
+  const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+  const parse = (s) => { const d = String(s).replace(/[^0-9]/g, ""); return d ? parseInt(d, 10) : 0; };
+  const LINES = D.lines.filter((l) => l.code), BY = {}; LINES.forEach((l) => (BY[l.code] = l));
+  const SRC = {}, T = {}, Y = {};
+  function initVals() { LINES.forEach((l) => { SRC[l.code] = l.val; T[l.code] = l.val; Y[l.code] = l.val; }); }
+  initVals();
+  const MK = { you: "you", sup: "sup", buy: "buy", off: "off" };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  /* ---------- the form ---------- */
+  const body = $("formbody");
+  function lockIcon() { return '<span class="lock" aria-hidden="true"></span>'; }
+  function render() {
+    body.innerHTML = "";
+    D.lines.forEach((l) => {
+      const tr = document.createElement("tr");
+      if (l.sec) { tr.className = "sec"; tr.innerHTML = `<td colspan="4">${esc(l.sec)}</td>`; body.appendChild(tr); return; }
+      tr.dataset.code = l.code;
+      if (l.isNew) tr.classList.add("new"); if (l.struck) tr.classList.add("struck"); if (l.calc) tr.classList.add("calc");
+      // today cell
+      let tc;
+      if (l.today.none) tc = `<div class="box dashed">not in today's form</div>`;
+      else if (l.calc) tc = `<div class="box locked" data-k="t"><span class="val" data-v="t">0</span><span class="prov">4A - 4B</span></div>`;
+      else tc = `<label class="box" data-k="t"><input inputmode="numeric" aria-label="${esc(l.code)} today" data-in="t" value="${fmt(T[l.code])}"><span class="prov" style="color:var(--muted)">${l.today.src ? "auto: " + esc(l.today.src) : "you"}</span></label>`;
+      // april 2027 cell
+      let yc; const y = l.y;
+      if (y.type === "locked" || y.type === "calc") yc = `<button class="box locked" data-k="y" aria-label="${esc(l.code)} from April 2027, locked">${lockIcon()}<span class="val" data-v="y">${fmt(Y[l.code])}</span><span class="prov">${esc(y.prov)}</span></button>`;
+      else if (y.type === "struck") yc = `<div class="box dashed" data-k="y">${esc(y.prov)}</div>`;
+      else yc = `<label class="box ${y.type === "mine" ? "mine" : ""}" data-k="y"><input inputmode="numeric" aria-label="${esc(l.code)} from April 2027" data-in="y" value="${fmt(Y[l.code])}"><span class="prov">${esc(y.prov)}</span></label>`;
+      tr.innerHTML = `<td class="code">${esc(l.code)}</td><td class="desc">${esc(l.desc)}${l.isNew ? '<span class="tagnew">new</span>' : ""}</td><td class="cell" data-col="Today (editable)">${tc}</td><td class="cell" data-col="From April 2027">${yc}</td>`;
+      body.appendChild(tr);
+    });
+    calc();
+  }
+  function calc() {
+    const a = ["4(A)(1)", "4(A)(2)", "4(A)(3)", "4(A)(4)", "4(A)(5)"], b = ["4(B)(1)", "4(B)(2)"];
+    const sum = (o, ks) => ks.reduce((s, k) => s + (o[k] || 0), 0);
+    T["4(C)"] = sum(T, a) - sum(T, b);
+    Y["4(C)"] = sum(Y, a) + (Y["4(AA)"] || 0) - sum(Y, b);
+    const row = body.querySelector('tr[data-code="4(C)"]');
+    if (row) { row.querySelector('[data-v="t"]').textContent = fmt(T["4(C)"]); row.querySelector('[data-v="y"]').textContent = fmt(Y["4(C)"]); }
+  }
+  function rowOf(code) { return body.querySelector(`tr[data-code="${CSS.escape(code)}"]`); }
+  function refuse(code, why) {
+    const box = rowOf(code).querySelector('[data-k="y"]');
+    box.setAttribute("data-why", why); box.classList.remove("refused"); void box.offsetWidth; box.classList.add("refused");
+    clearTimeout(box._t); box._t = setTimeout(() => box.classList.remove("refused"), 2200);
+  }
+  function highlight(codes) { body.querySelectorAll("tr[data-code]").forEach((r) => r.classList.toggle("hl", codes.includes(r.dataset.code))); }
+
+  /* ---------- DRC letter (today only; Rules 88C and 88D) ---------- */
+  function letter(kind, gap) {
+    const el = $("letter");
+    const txt = kind === "88C"
+      ? `Intimation: tax payable in GSTR-1 exceeds tax paid in 3B by Rs ${fmt(gap)}. Pay or explain (Rule 88C, today).`
+      : `Intimation: ITC in 3B exceeds GSTR-2B by Rs ${fmt(gap)}. Pay or explain (Rule 88D, today).`;
+    el.innerHTML = `<b>${kind === "88C" ? "DRC-01B" : "DRC-01C"}</b>${txt}<br><span style="color:var(--muted)">Sent when the gap crosses the notified limit. From April 2027 this letter does not exist.</span><br><button type="button">Put it away</button>`;
+    el.hidden = false; el.classList.remove("drop"); void el.offsetWidth; el.classList.add("drop");
+    el.querySelector("button").onclick = () => (el.hidden = true);
+    clearTimeout(el._t); el._t = setTimeout(() => (el.hidden = true), 10000);
+  }
+
+  /* ---------- the rail ---------- */
+  const card = $("card");
+  function mk(w, word) { return `<span style="display:inline-flex;align-items:center"><i class="mk ${MK[w] || "you"}"></i>${esc(word)}</span>`; }
+  function overview() {
+    const locked = LINES.filter((l) => l.y.type === "locked").length, mine = LINES.filter((l) => l.y.type === "mine").length, cap = LINES.filter((l) => l.y.type === "cap").length;
+    card.innerHTML = `<h2>Today you are the author of GSTR-3B. From April 2027 the portal is.</h2>
+      <p class="lead">Rule 61(1A) and (1B) say 3B "shall not be at variance" with GSTR-1 and GSTR-2B. Of the ${LINES.filter((l) => !l.struck).length} lines in this view:</p>
+      <dl class="kv"><dt>Locked</dt><dd>${locked} lines copy GSTR-1 or GSTR-2B.</dd><dt>Still yours</dt><dd>${mine} lines: reverse charge tax and the two reversal lines.</dd><dt>Capped</dt><dd>${cap} lines: reverse charge credit and the new 4(AA) reclaim.</dd><dt>In return</dt><dd>DRC-01B and DRC-01C letters stop (Rules 88C, 88D omitted).</dd></dl>
+      <p class="src">Click any box. Or pick one of the thirteen corrections below.</p>`;
+  }
+  function lineCard(l, mode, outcome) {
+    if (mode === "t") {
+      card.innerHTML = `<h2>${esc(l.code)} today: ${outcome ? esc(outcome.head) : "you may type here."}</h2><p class="lead">${esc(l.todayRail)}</p>${outcome && outcome.body ? `<p>${esc(outcome.body)}</p>` : ""}
+        <p class="src">Now try the same box in the From April 2027 column.</p>`;
+      return;
+    }
+    const r = l.rail;
+    card.innerHTML = `<h2>${esc(r.title)}</h2><p class="lead">${esc(r.lead)}</p>${outcome ? `<p><b>${esc(outcome)}</b></p>` : ""}
+      <dl class="kv"><dt>Who</dt><dd>${mk(r.who[0], r.who[1])}</dd><dt>To change it</dt><dd>${esc(r.how)}</dd><dt>Window</dt><dd>${esc(r.win)}</dd><dt>Interest</dt><dd>${esc(r.int)}</dd></dl>
+      <p class="src">${esc(r.src)}</p>`;
+  }
+
+  /* date strip: today's window above, April 2027's below */
+  const X0 = Date.UTC(2027, 4, 1), X1 = Date.UTC(2029, 0, 31), L = 52, R = 384;
+  const xd = (iso) => { const [y, m, d] = iso.split("-").map(Number); return L + (Date.UTC(y, m - 1, d) - X0) / (X1 - X0) * (R - L); };
+  function bar(y, w) {
+    const [label, end] = w, s = xd("2027-05-20");
+    if (end === "none") return `<text x="${L}" y="${y + 4}">${esc(label)}</text>`;
+    if (end === "informal") return `<line x1="${s}" y1="${y}" x2="${R}" y2="${y}" stroke="#55595E" stroke-width="2" stroke-dasharray="2 4"/><text x="${s}" y="${y - 6}">${esc(label)}</text>`;
+    if (end === "open" || end === "nolimit") return `<line x1="${s}" y1="${y}" x2="${R - 6}" y2="${y}" stroke="#1C1F22" stroke-width="5" ${end === "nolimit" ? 'stroke-dasharray="8 4"' : ""}/><path d="M${R - 6} ${y - 5} L${R + 2} ${y} L${R - 6} ${y + 5}Z" fill="#1C1F22"/><text x="${s}" y="${y - 7}">${esc(label)}</text>`;
+    const e = xd(end), [yy, mm, dd] = end.split("-");
+    const near = e > R - 90;
+    return `<rect x="${s}" y="${y - 3}" width="${Math.max(3, e - s)}" height="6" fill="#1C1F22"/><line x1="${e}" y1="${y - 8}" x2="${e}" y2="${y + 8}" stroke="#1C1F22" stroke-width="1.5"/><text x="${near ? e : s}" y="${y - 7}" text-anchor="${near ? "end" : "start"}">${esc(label)}: ${dd}-${mm}-${yy}</text>`;
+  }
+  function strip(w) {
+    const ticks = [["2027-05-20", "3B due"], ["2027-11-30", "Nov 27"], ["2028-05-31", "May 28"], ["2028-11-30", "30 Nov 28"]];
+    return `<div class="strip"><div class="t">${esc(w.title || "Window for an error in the April 2027 return (FY 2027-28)")}</div>
+      <svg viewBox="0 0 400 96" role="img" aria-label="Today's window above, April 2027 window below">
+      <g class="ax">${ticks.map(([d, t]) => `<line x1="${xd(d)}" y1="80" x2="${xd(d)}" y2="84" stroke="#B9B5A8"/><text x="${xd(d)}" y="94" text-anchor="middle">${t}</text>`).join("")}<line x1="${L}" y1="80" x2="${R}" y2="80" stroke="#B9B5A8"/></g>
+      <text x="0" y="31">Today</text><text x="0" y="66">2027</text>
+      ${bar(28, w.t)}${bar(63, w.y)}</svg></div>`;
+  }
+  function sitCard(s, pick) {
+    const whoY = s.who.map(([w, word]) => mk(w, word)).join(" ");
+    let branch = "";
+    if (s.play) {
+      const p = s.play;
+      branch = `<div class="branch"><span class="bl">${esc(p.who)}:</span><br>
+        <button type="button" data-p="a" aria-pressed="${pick === "a"}">${esc(p.a[0])}</button><button type="button" data-p="b" aria-pressed="${pick === "b"}">${esc(p.b[0])}</button>
+        <p class="out">${pick ? esc(p[pick][1]) : "Choose what they do."}</p></div>`;
+    }
+    card.innerHTML = `<h2>${s.n}. ${esc(s.name)}</h2>
+      <dl class="kv"><dt>Today</dt><dd>${mk("you", "You.")} ${esc(s.today)}</dd><dt>April 2027</dt><dd>${whoY}<br>${esc(s.y27)}</dd><dt>Interest</dt><dd>${esc(s.int)}</dd></dl>
+      ${branch}${strip(s.win)}<p class="src">${esc(s.src)}. Lines touched: ${s.lines.map(esc).join(", ")}.</p>`;
+    card.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => sitCard(s, b.dataset.p)));
+  }
+
+  /* ---------- situations list ---------- */
+  const sitsEl = $("sits");
+  function selectSit(n, pick) {
+    const s = D.sits.find((x) => x.n === n); if (!s) return;
+    sitsEl.querySelectorAll(".sit").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.n === n)));
+    highlight(s.lines); sitCard(s, pick);
+  }
+  D.sits.forEach((s) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "sit"; b.dataset.n = s.n; b.setAttribute("aria-pressed", "false");
+    b.innerHTML = `<span class="n">${s.n}</span><span>${esc(s.name)}</span><span class="w">${s.who.map(([w, word]) => mk(w, word)).join("&nbsp;")}</span>`;
+    b.addEventListener("click", () => { stopWalk(); selectSit(s.n); });
+    sitsEl.appendChild(b);
+  });
+
+  /* ---------- interaction on the form ---------- */
+  function onToday(code, raw) {
+    const l = BY[code], v = parse(raw); T[code] = v; calc();
+    const inp = rowOf(code).querySelector('[data-in="t"]'); inp.value = fmt(v);
+    const box = inp.closest(".box"); box.classList.toggle("diff", l.today.src && v !== SRC[code]);
+    let out = { head: "accepted.", body: "" };
+    if (l.today.rule === "88C") {
+      if (v < SRC[code]) { letter("88C", SRC[code] - v); out.body = `3B now shows Rs ${fmt(SRC[code] - v)} less tax than GSTR-1. A DRC-01B letter follows.`; }
+      else if (v > SRC[code]) out.body = "You show more tax than GSTR-1. No letter: you simply pay more.";
+    } else if (l.today.rule === "88D") {
+      if (v > SRC[code]) { letter("88D", v - SRC[code]); out.body = `3B now claims Rs ${fmt(v - SRC[code])} more credit than GSTR-2B. A DRC-01C letter follows.`; }
+      else if (v < SRC[code]) out.body = "You claim less than GSTR-2B. No letter.";
+    }
+    lineCard(l, "t", out);
+  }
+  function onY(code, raw) {
+    const l = BY[code], v = parse(raw), prev = Y[code];
+    const inp = rowOf(code).querySelector('[data-in="y"]');
+    if (l.y.capKey === "rcm") {
+      const other = code === "4(A)(2)" ? "4(A)(3)" : "4(A)(2)", cap = (Y["3.1(d)"] || 0) + D.caps.pmt02b;
+      if (v + (Y[other] || 0) > cap) { inp.value = fmt(prev); refuse(code, `cap: 3.1(d) + PMT-02B = Rs ${fmt(cap)}`); lineCard(l, "y", `Refused: 4(A)(2) + 4(A)(3) would exceed Rs ${fmt(cap)}.`); return; }
+    }
+    if (l.y.capKey === "p2a" && v > D.caps.pmt02a) { inp.value = fmt(prev); refuse(code, `cap: PMT-02A balance Rs ${fmt(D.caps.pmt02a)}`); lineCard(l, "y", `Refused: the PMT-02A balance is Rs ${fmt(D.caps.pmt02a)}.`); return; }
+    Y[code] = v; inp.value = fmt(v); calc();
+    lineCard(l, "y", l.y.type === "cap" ? "Accepted: within the cap." : "Accepted: this line is still yours.");
+  }
+  body.addEventListener("change", (e) => {
+    const inp = e.target.closest("input[data-in]"); if (!inp) return;
+    const code = inp.closest("tr").dataset.code; stopWalk();
+    inp.dataset.in === "t" ? onToday(code, inp.value) : onY(code, inp.value);
+  });
+  body.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input[data-in]")) e.target.blur(); });
+  body.addEventListener("focusin", (e) => {
+    const inp = e.target.closest("input[data-in]"); if (!inp) return;
+    const l = BY[inp.closest("tr").dataset.code]; inp.select();
+    lineCard(l, inp.dataset.in === "t" ? "t" : "y");
+  });
+  body.addEventListener("click", (e) => {
+    const box = e.target.closest('button.box[data-k="y"]'); if (!box) return;
+    const l = BY[box.closest("tr").dataset.code]; stopWalk();
+    refuse(l.code, l.y.type === "calc" ? "computed" : (l.y.why || "locked"));
+    lineCard(l, "y", l.y.type === "calc" ? "" : "You cannot type here.");
+    if (innerWidth < 1100) setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 500);
+  });
+  $("reset").addEventListener("click", () => { initVals(); render(); $("letter").hidden = true; overview(); highlight([]); sitsEl.querySelectorAll(".sit").forEach((b) => b.setAttribute("aria-pressed", "false")); });
+
+  /* ---------- walk me through (5 steps) ---------- */
+  const STEPS = [
+    { say: "<b>1. The author changes.</b> Same form, two columns. Today every box takes your figure. From April 2027 the grey boxes copy GSTR-1 or GSTR-2B.",
+      run: () => { highlight(LINES.filter((l) => l.y.type === "locked").map((l) => l.code)); overview(); } },
+    { say: "<b>2. Try to type.</b> Today: 1,20,000 in 4(A)(5) is accepted and a DRC-01C letter follows. From April 2027: the same box refuses and tells you what sets it.",
+      run: () => { highlight(["4(A)(5)"]); onToday("4(A)(5)", "120000"); walkTimer = setTimeout(() => { refuse("4(A)(5)", "refused, R61(1B)"); lineCard(BY["4(A)(5)"], "y", "You cannot type here."); }, 1600); } },
+    { say: "<b>3. What stays yours.</b> Reverse charge tax 3.1(d) and both reversal lines. Reverse charge credit and the new 4(AA) reclaim are yours too, but capped by PMT-02B and PMT-02A.",
+      run: () => { $("letter").hidden = true; highlight(["3.1(d)", "4(B)(1)", "4(B)(2)", "4(A)(2)", "4(A)(3)", "4(AA)"]); lineCard(BY["4(A)(3)"], "y"); } },
+    { say: "<b>4. Someone else's pen.</b> A wrong IMS click after filing: only your supplier can fix it. Choose what the supplier does.",
+      run: () => selectSit(7) },
+    { say: "<b>5. Who holds the pen now.</b> In 2, 5, 7 and 12 the fix runs through your buyer, your supplier or the officer; in 9 and 11 a new deadline closes the route; in 13 there is no table at all. The rest stay with you.",
+      run: () => selectSit(2) },
+  ];
+  let step = -1, walkTimer = null;
+  const stepsEl = $("steps");
+  STEPS.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = i + 1; b.addEventListener("click", () => go(i)); stepsEl.appendChild(b); });
+  function go(i) {
+    clearTimeout(walkTimer); step = i;
+    stepsEl.querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-current", String(k === i)));
+    $("say").innerHTML = STEPS[i].say; $("next").textContent = i < STEPS.length - 1 ? "Next" : "Done";
+    STEPS[i].run();
+  }
+  function stopWalk() {
+    clearTimeout(walkTimer);
+    if (step >= 0) { step = -1; $("next").textContent = "Start"; stepsEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-current", "false")); $("say").textContent = "You are exploring on your own. Press a number to rejoin the walk."; }
+  }
+  $("next").addEventListener("click", () => { if (step < STEPS.length - 1) go(step + 1); else { step = -1; $("next").textContent = "Start"; stepsEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-current", "false")); $("say").textContent = "Five short steps, or click any box yourself."; highlight([]); overview(); } });
+
+  render(); overview();
+  window.__lf = { go, selectSit, onToday, onY, T, Y, refuse };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSTR-3B Lock Analysis</title>
+<style>
+:root {
+  --stock: #ECEEEB; --ink: #15171B; --ink-2: #4E5250; --rule: #B8BBB5;
+  --stamp: #4F3D8F; --stamp-tint: rgba(79,61,143,0.12); --well: #E3E5E1;
+  --serif: 'Iowan Old Style', Charter, Georgia, 'Times New Roman', serif;
+  --serif-fig: 'Iowan Old Style', Charter, 'Times New Roman', serif;
+  --mono: Menlo, Monaco, 'Courier New', monospace;
+  --margin: 170px; --measure: 620px;
+}
+* { box-sizing: border-box; }
+html { background: var(--stock); }
+body { margin: 0; padding: 0 16px; background: var(--stock); color: var(--ink); font-family: var(--serif);
+  font-size: 15px; line-height: 1.55; font-variant-numeric: tabular-nums lining-nums; }
+:focus-visible { outline: 1.5px solid var(--stamp); outline-offset: 2px; }
+::selection { background: var(--stamp-tint); }
+a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 0.5px; text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--stamp); text-decoration-thickness: 1px; }
+button, textarea { font: inherit; color: inherit; }
+.sc { font-variant-caps: small-caps; letter-spacing: 0.04em; }
+.frame { width: min(1040px, 100%); margin: 40px auto 64px; }
+/* Gazette head */
+.regd { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12.5px;
+  font-variant-caps: small-caps; letter-spacing: 0.06em; padding-bottom: 6px; }
+.rule2 { border-top: 2px solid var(--ink); height: 8px; border-bottom: 0.5px solid var(--rule); }
+.rule2b { border-top: 0.5px solid var(--rule); height: 8px; border-bottom: 2px solid var(--ink); }
+.title { text-align: center; font-size: 40px; font-weight: 400; line-height: 1.2; font-variant-caps: small-caps;
+  letter-spacing: 0.12em; margin: 26px 0 6px; }
+.subtitle { text-align: center; font-style: italic; margin: 0 0 16px; }
+.rail { display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; font-size: 12.5px;
+  font-variant-caps: small-caps; letter-spacing: 0.06em; margin: 2px 0 10px; }
+/* sections: margin + text, custody line on the margin edge */
+.sec { display: grid; grid-template-columns: var(--margin) minmax(0, 1fr); }
+.mg { padding: 42px 30px 0 0; text-align: right; border-right: 2px solid var(--stamp); }
+.sec.view .mg { border-right: 1px dashed var(--stamp); }
+.sec .tx { padding-left: 28px; min-width: 0; padding-bottom: 8px; }
+.note { margin: 0; font-style: italic; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+.tab { display: inline-block; font-size: 12.5px; font-variant-caps: small-caps; letter-spacing: 0.04em; color: var(--stamp);
+  border-top: 1.5px solid var(--stamp); border-bottom: 1.5px solid var(--stamp); padding: 1px 3px; line-height: 1.2;
+  margin-top: 6px; }
+.tab span { display: block; }
+.h { font-size: 17px; font-weight: 700; line-height: 1.3; margin: 40px 0 10px; }
+.prose { max-width: var(--measure); margin: 0 0 12px; }
+.prose .sub { margin-right: 6px; }
+.catch { max-width: var(--measure); background: var(--well); border-left: 2px solid var(--stamp); padding: 10px 14px; margin: 0 0 14px; }
+/* schedules */
+ins.chg { text-decoration: none; background: var(--stamp-tint); box-shadow: inset 0 -1.5px 0 var(--stamp); padding: 0 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.chgkey { font-style: normal; }
+@media print { ins.chg { background: #E4E0F0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.cap { text-align: center; font-size: 12.5px; font-variant-caps: small-caps; letter-spacing: 0.1em; margin: 18px 0 2px; }
+.capsub { text-align: center; font-style: italic; font-size: 12.5px; margin: 0 0 8px; }
+.tw { overflow-x: auto; }
+table.sched { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; line-height: 1.4;
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.sched th { font-weight: 400; font-size: 12.5px; font-variant-caps: small-caps; letter-spacing: 0.04em; padding: 6px 8px;
+  text-align: left; vertical-align: bottom; }
+.sched .colno td { height: 22px; padding: 0 8px; font-style: italic; font-size: 11px; color: var(--ink-2); text-align: center;
+  border-bottom: 0.5px solid var(--rule); }
+.sched tbody td { padding: 8px; border-bottom: 0.5px solid var(--rule); vertical-align: top; }
+.sched tbody tr:last-child td { border-bottom: 0; }
+.sched tbody tr:hover > td { background: var(--stamp-tint); }
+.sched .sl { width: 36px; text-align: right; }
+.sched .area { width: 150px; font-weight: 700; }
+.sched .src { width: 70px; font-size: 12.5px; white-space: nowrap; }
+.mk { color: var(--stamp); font-size: 12.5px; text-decoration: none; white-space: nowrap; }
+.mk:hover { text-decoration: underline; }
+/* views */
+.views { list-style: none; margin: 0; padding: 0; border-top: 0.5px solid var(--rule); max-width: 760px; }
+.views > li { padding: 12px 0 14px; border-bottom: 0.5px solid var(--rule); }
+.vh { font-weight: 700; }
+.vh .n { font-weight: 400; margin-right: 6px; }
+.vb { margin: 4px 0 6px; }
+.pos { display: grid; grid-template-columns: 92px 1fr; gap: 4px 12px; margin: 8px 0 6px; font-size: 14.5px; line-height: 1.45; }
+.pos dt { font-variant-caps: small-caps; letter-spacing: 0.05em; color: var(--ink-2); font-size: 13px; padding-top: 1px; }
+.pos dd { margin: 0; }
+.pos dt:nth-of-type(3), .pos dt:nth-of-type(3) + dd { color: var(--ink); }
+.pos dt:nth-of-type(3) + dd { background: var(--stamp-tint); padding: 2px 6px; box-shadow: inset 2px 0 0 var(--stamp); }
+.filed { font-size: 12.5px; font-style: italic; color: var(--ink-2); margin: 4px 0 0; }
+table.qmap { min-width: 560px; }
+code { font-family: var(--mono); font-size: 0.88em; }
+@media (max-width: 560px) { .pos { grid-template-columns: 1fr; } .pos dt { padding-top: 6px; } }
+.ask { margin: 0 0 8px; font-size: 14px; }
+.ask i { font-style: italic; }
+.ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ctl button { background: none; border: 0.5px solid var(--ink); padding: 2px 10px; font-size: 12.5px;
+  font-variant-caps: small-caps; letter-spacing: 0.04em; cursor: pointer; border-radius: 0; }
+.ctl button[aria-pressed="true"] { border: 1.5px solid var(--stamp); background: var(--stamp-tint); }
+.ctl .state { font-size: 12.5px; font-style: italic; color: var(--ink-2); }
+.ctl textarea { flex: 1 1 100%; min-height: 34px; background: var(--well); border: 0.5px solid var(--rule); padding: 6px 8px;
+  font-size: 14px; resize: vertical; border-radius: 0; }
+.tools { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0; }
+.tools button { background: none; border: 1px solid var(--ink); padding: 4px 12px; font-variant-caps: small-caps; cursor: pointer; border-radius: 0; }
+#out { width: 100%; min-height: 120px; display: none; background: var(--well); border: 0.5px solid var(--rule); font-family: var(--mono); font-size: 12px; padding: 8px; }
+/* steps with Act-style state marks */
+.steps { list-style: none; margin: 0; padding: 0; max-width: var(--measure); }
+.steps li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 6px 0; border-bottom: 0.5px solid var(--rule); }
+.m { display: inline-block; width: 14px; height: 14px; margin-top: 4px; position: relative; }
+.m.wait { border: 1px solid var(--ink); }
+.m.wait::after { content: ""; position: absolute; inset: 4px; background: var(--stamp); }
+.m.done { background: var(--ink); }
+.stw { font-variant-caps: small-caps; font-size: 12.5px; letter-spacing: 0.04em; margin-left: 6px; }
+/* footnotes */
+.fn { max-width: var(--measure); margin: 30px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink-2); }
+.fnsep { width: 120px; border-top: 1px solid var(--ink); margin: 30px 0 8px; }
+.fn li { display: grid; grid-template-columns: 30px 1fr; padding: 2px 0; }
+.fn li b { color: var(--stamp); font-weight: 400; }
+.fn li:target { background: var(--stamp-tint); }
+@media (max-width: 700px) {
+  .sec { grid-template-columns: minmax(0, 1fr); }
+  .mg { border-right: 0; border-bottom: 1px solid var(--rule); padding: 24px 0 6px; text-align: left; }
+  .sec .tx { padding-left: 0; }
+  .title { font-size: 26px; letter-spacing: 0.04em; } .subtitle, .capsub { overflow-wrap: anywhere; }
+}
+@media print { .ctl button, .tools { display: none; } body { padding: 0; } }
+</style>
+</head>
+<body>
+<a href="../" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:12px Menlo,Monaco,monospace;background:#15171B;color:#ECEEEB;padding:4px 10px;text-decoration:none;opacity:.85">&larr; All pages</a>
+<div class="frame">
+<header>
+  <div class="regd"><span>CBIC public consultation, open 01-11-2026 to 30-11-2026</span><span>Working note, 02-11-2026</span></div>
+  <div class="rule2"></div>
+  <h1 class="title">The Locked Return</h1>
+  <p class="subtitle">Alternate mechanism for amendment of liability and ITC in FORM GSTR-3B, read against the route that applies today</p>
+  <div class="rail"><span>Effective: return period April 2027 (FY 2027-28)]</span><span>[Status: <span class="m done" style="vertical-align:-2px"></span> filed on MyGov, 30-11-2026</span></div>
+  <div class="rule2b"></div>
+</header>
+
+<section class="sec">
+  <div class="mg"><p class="note">The proposal in one paragraph.</p><span class="tab"><span>Note</span><span>31-10-2026</span></span></div>
+  <div class="tx">
+    <h2 class="h">1. What the Council recommended.</h2>
+    <p class="prose"><span class="sub">(1)</span>GSTR-3B stops being a return you type into. Liability comes from GSTR-1, GSTR-1A and IFF. ITC comes from GSTR-2B, which is built from your actions on the Invoice Management System (IMS). From the April 2027 return period, the values in GSTR-3B "shall not be at variance" with those source statements. <a class="mk" href="#f5">[5]</a></p>
+    <p class="prose"><span class="sub">(2)</span>Every correction moves upstream. Liability is fixed in GSTR-1/1A/IFF. ITC is managed through IMS, two new ledger-style statements (PMT-02A for reversal and reclaim, PMT-02B for reverse charge), PMT-04 for disputes, and a new PMT-10 for excess permanent reversals. <a class="mk" href="#f1">[1]</a></p>
+    <p class="prose"><span class="sub">(3)</span>In return, Rules 88C and 88D are omitted. Those are the system intimations in DRC-01B (GSTR-1 against 3B liability) and DRC-01C (2B against 3B ITC). Mismatch notices go away because a mismatch can no longer be filed. <a class="mk" href="#f8">[8]</a></p>
+    <p class="catch"><b>The catch, first.</b> Today the taxpayer is the author of GSTR-3B and the portal only warns. Under the proposal the portal is the author and the taxpayer can only feed it. Several corrections that are self-help today will depend on the other party, on a time window, or on a statement balance that the taxpayer cannot edit.</p>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="mg"><p class="note">Area by area. Existing route against the proposal.</p><span class="tab"><span>Annexures A-B</span><span>31-10-2026</span></span></div>
+  <div class="tx">
+    <h2 class="h">2. What changes, area by area.</h2>
+    <p class="cap">Schedule I</p>
+    <p class="capsub">[See paragraph 2. Existing position as on 02-11-2026 from the Rules, Circular 170/02/2022 and GSTN advisories (notes 17-18); proposed position from return period April 2027]</p>
+    <p class="capsub chgkey"><ins class="chg">Shaded text</ins> in column (4) is what changes against column (3). Plain text is carried over or context.</p>
+    <div class="tw"><table class="sched">
+      <thead><tr><th class="sl">Sl.</th><th class="area">Area</th><th>Existing route</th><th>Proposed route</th><th class="src">Source</th></tr></thead>
+      <tbody>
+        <tr class="colno"><td>(1)</td><td>(2)</td><td>(3)</td><td>(4)</td><td>(5)</td></tr>
+        <tr><td class="sl">1</td><td class="area">3B liability</td><td>Auto-filled from GSTR-1/1A/IFF; taxpayer can edit before filing.</td><td><ins class="chg">Cannot differ from GSTR-1/1A/IFF</ins>. Only reverse charge liability is self-declared.</td><td class="src"><a class="mk" href="#f5">[5]</a></td></tr>
+        <tr><td class="sl">2</td><td class="area">3B ITC</td><td>Auto-filled from 2B; editable. 4(A)(5) can be raised or lowered by hand.</td><td><ins class="chg">Non-RCM ITC cannot differ from 2B</ins>. RCM ITC and reclaims are <ins class="chg">capped by statement balances</ins>.</td><td class="src"><a class="mk" href="#f5">[5]</a> <a class="mk" href="#f12">[12]</a></td></tr>
+        <tr><td class="sl">3</td><td class="area">Earlier-period liability error</td><td>Often fixed by adding or reducing in a later 3B.</td><td><ins class="chg">Only through amendment tables of GSTR-1 or GSTR-1A of the period noticed</ins>, within s.37(3).</td><td class="src"><a class="mk" href="#f5">[5]</a></td></tr>
+        <tr><td class="sl">4</td><td class="area">GSTR-1A scope</td><td>Current period only; no change of recipient GSTIN.</td><td><ins class="chg">Current or earlier period</ins>, within s.37(3); <ins class="chg">GSTIN bar struck</ins>. Still optional, no late fee.</td><td class="src"><a class="mk" href="#f2">[2]</a> <a class="mk" href="#f10">[10]</a></td></tr>
+        <tr><td class="sl">5</td><td class="area">IMS</td><td>Live on portal since October 2024; not in Rules; used unevenly.</td><td><ins class="chg">Notified in new Rule 60(6A)</ins>. Accept, reject or pending; no action means deemed accepted.</td><td class="src"><a class="mk" href="#f3">[3]</a></td></tr>
+        <tr><td class="sl">6</td><td class="area">Credit note pending window</td><td>Since the October 2025 period, pending for one tax period: one month or one quarter. Portal practice, not in Rules.</td><td><ins class="chg">Monthly: till 3B of the second succeeding month (one month more)</ins>. Quarterly: till 3B of next quarter (same as today). <ins class="chg">Hard stop, then deemed accepted</ins>. <ins class="chg">Now in Rule 60(6A)</ins>.</td><td class="src"><a class="mk" href="#f3">[3]</a> <a class="mk" href="#f18">[18]</a></td></tr>
+        <tr><td class="sl">7</td><td class="area">Credit note rejected</td><td>Portal adds tax back to supplier (IMS logic, not in Rules).</td><td>Rule 67B: <ins class="chg">supplier pays it in next return with s.50 interest from the original due date</ins>.</td><td class="src"><a class="mk" href="#f6">[6]</a> <a class="mk" href="#f11">[11]</a></td></tr>
+        <tr><td class="sl">8</td><td class="area">GSTR-2B timing</td><td>Portal already withholds 2B while the previous 3B is unfiled. Portal practice, not in Rules.</td><td><ins class="chg">Same rule written into Rule 60(8) proviso</ins>. <ins class="chg">New second lock: a 3B with ITC cannot be filed before its 2B is out</ins>.</td><td class="src"><a class="mk" href="#f4">[4]</a> <a class="mk" href="#f5">[5]</a> <a class="mk" href="#f17">[17]</a></td></tr>
+        <tr><td class="sl">9</td><td class="area">Reclaim of reversed ITC</td><td>Circular 170/02/2022: show in 4(A)(5) and again in 4(D)(1).</td><td><ins class="chg">New Table 4(AA); 4(D)(1) omitted</ins>. <ins class="chg">Reclaim capped by PMT-02A balance (Rule 86C)</ins>.</td><td class="src"><a class="mk" href="#f7">[7]</a> <a class="mk" href="#f12">[12]</a></td></tr>
+        <tr><td class="sl">10</td><td class="area">RCM ITC</td><td>RCM statement on portal since August 2024; advisory only.</td><td><ins class="chg">PMT-02B under Rule 86D</ins>. <ins class="chg">4(A)(2)+4(A)(3) cannot exceed 3.1(d) of the month plus opening balance</ins>.</td><td class="src"><a class="mk" href="#f7">[7]</a></td></tr>
+        <tr><td class="sl">11</td><td class="area">Excess permanent reversal, 4(B)(1)</td><td>No route; netted informally in a later month.</td><td><ins class="chg">New PMT-10 on self-assessment</ins>, within the s.39(9) proviso time limit.</td><td class="src"><a class="mk" href="#f5">[5]</a> <a class="mk" href="#f13">[13]</a></td></tr>
+        <tr><td class="sl">12</td><td class="area">Tax paid in audit or scrutiny via DRC-03</td><td>Reporting the invoice in GSTR-1 auto-adds liability again; taxpayers edit 3B to avoid paying twice.</td><td><ins class="chg">DRC-03 Part B within 7 days</ins>: invoice or DN flows to GSTR-1 (non-editable) and recipient's 2B; <ins class="chg">no second liability</ins>. Interest may still be due.</td><td class="src"><a class="mk" href="#f9">[9]</a> <a class="mk" href="#f14">[14]</a></td></tr>
+        <tr><td class="sl">13</td><td class="area">ISD ineligible credit</td><td>Not in 2B; recipient reverses again in 4(B)(1). Ineligible ISD credit notes cut eligible ITC.</td><td><ins class="chg">Flows to 4(D)(2) as ineligible; ISD credit notes net against 4(D)(2)</ins>.</td><td class="src"><a class="mk" href="#f11">[11]</a></td></tr>
+        <tr><td class="sl">14</td><td class="area">Ledger disputes</td><td>PMT-04 for cash, credit and liability ledgers.</td><td><ins class="chg">PMT-04 extended to PMT-02A and PMT-02B</ins>. No time limit for the officer to respond.</td><td class="src"><a class="mk" href="#f13">[13]</a></td></tr>
+        <tr><td class="sl">15</td><td class="area">Mismatch intimations</td><td>DRC-01B (Rule 88C) and DRC-01C (Rule 88D).</td><td><ins class="chg">Both rules omitted</ins> from a prospective date.</td><td class="src"><a class="mk" href="#f8">[8]</a></td></tr>
+        <tr><td class="sl">16</td><td class="area">GSTR-1 format</td><td>CN, DN and advances not split by nature of supply; ECO supplies mixed in.</td><td><ins class="chg">Nature-of-supply split</ins>; <ins class="chg">new ECO tables (4E, 5C, 14, 14A, 15A)</ins>; <ins class="chg">optional CN/DN link to invoice</ins>; <ins class="chg">earlier-period amendments must point to the original line</ins>.</td><td class="src"><a class="mk" href="#f10">[10]</a></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="mg"><p class="note">Twelve real situations, routed both ways.</p><span class="tab"><span>Annexure C</span><span>31-10-2026</span></span></div>
+  <div class="tx">
+    <h2 class="h">3. Where a correction has to go.</h2>
+    <p class="prose">Each row is a correction a client actually makes. Column (5) is the question that matters most: can the taxpayer fix it alone?</p>
+    <p class="cap">Schedule II</p>
+    <p class="capsub">[See paragraph 3. Routes per draft Rules and draft circular]</p>
+    <p class="capsub chgkey"><ins class="chg">Shaded text</ins> in column (4) is what changes against column (3). Plain text, and rows 3 and 8, carry over from today.</p>
+    <div class="tw"><table class="sched">
+      <thead><tr><th class="sl">Sl.</th><th class="area">Situation</th><th>Today</th><th>From April 2027</th><th style="width:150px">Alone, or needs the other party?</th><th class="src">Source</th></tr></thead>
+      <tbody>
+        <tr class="colno"><td>(1)</td><td>(2)</td><td>(3)</td><td>(4)</td><td>(5)</td><td>(6)</td></tr>
+        <tr><td class="sl">1</td><td class="area">Invoice of an earlier month left out</td><td>Add the tax in a later 3B, often without touching GSTR-1.</td><td><ins class="chg">Report in GSTR-1 or GSTR-1A amendment table of the month noticed; liability auto-flows</ins>; s.50 interest.</td><td>Alone. Time limit s.37(3).</td><td class="src"><a class="mk" href="#f5">[5]</a></td></tr>
+        <tr><td class="sl">2</td><td class="area">Liability over-reported in GSTR-1 (duplicate B2B invoice)</td><td>Pay the right figure in 3B; DRC-01B follows.</td><td><ins class="chg">Downward amendment in GSTR-1/1A</ins>. <ins class="chg">If the buyer had accepted the original and now rejects the amendment, tax is added back to the supplier</ins>.</td><td>Needs the buyer not to reject.</td><td class="src"><a class="mk" href="#f11">[11]</a></td></tr>
+        <tr><td class="sl">3</td><td class="area">RCM liability wrong</td><td>Adjust in a later 3B.</td><td>Same: adjust in a later 3B (Rule 61(1A)(iii)).</td><td>Alone.</td><td class="src"><a class="mk" href="#f5">[5]</a></td></tr>
+        <tr><td class="sl">4</td><td class="area">Goods not yet received (s.16(2)(b))</td><td>Accept, then reverse in 4(B)(2), reclaim later.</td><td><ins class="chg">Keep pending on IMS; accept when received</ins>. <ins class="chg">Do not accept-and-reverse</ins>.</td><td>Alone, till s.16(4) limit.</td><td class="src"><a class="mk" href="#f15">[15]</a></td></tr>
+        <tr><td class="sl">5</td><td class="area">Disputed credit note</td><td>Pending for one tax period, then decide.</td><td><ins class="chg">Monthly filers get one more month</ins>; quarterly unchanged. <ins class="chg">Recipient pays s.50(3) interest for the wait if invoice ITC was used</ins>; if rejected, <ins class="chg">supplier pays tax plus interest under Rule 67B</ins>.</td><td>Both parties carry interest.</td><td class="src"><a class="mk" href="#f3">[3]</a> <a class="mk" href="#f6">[6]</a></td></tr>
+        <tr><td class="sl">6</td><td class="area">Credit note on an invoice whose ITC was never claimed</td><td>Reject the CN, or accept and add back in 3B.</td><td><ins class="chg">Accept on IMS and declare the reduced ITC amount</ins> (existing IMS facility).</td><td>Alone.</td><td class="src"><a class="mk" href="#f15">[15]</a></td></tr>
+        <tr><td class="sl">7</td><td class="area">Wrong IMS action, 3B already filed</td><td>Correct the ITC figure in the next 3B.</td><td><ins class="chg">Ask the supplier to re-report in the GSTR-1 amendment table or GSTR-1A, then act again on IMS</ins>.</td><td>Needs the supplier.</td><td class="src"><a class="mk" href="#f15">[15]</a></td></tr>
+        <tr><td class="sl">8</td><td class="area">Short reversal in 4(B)</td><td>Reverse more in a later 3B with interest.</td><td>Same, in 4(B)(1) or 4(B)(2) of a later 3B, with interest.</td><td>Alone.</td><td class="src"><a class="mk" href="#f15">[15]</a></td></tr>
+        <tr><td class="sl">9</td><td class="area">Excess reversal in 4(B)(1), or 4(B)(1) used instead of 4(B)(2)</td><td>Net off informally in a later month; officers may question it.</td><td><ins class="chg">PMT-10, credited to the credit ledger or to PMT-02A</ins>. <ins class="chg">Time limit: s.39(9) proviso</ins>.</td><td>Alone, but time-barred after the limit.</td><td class="src"><a class="mk" href="#f13">[13]</a> <a class="mk" href="#f15">[15]</a></td></tr>
+        <tr><td class="sl">10</td><td class="area">4(B)(2) used instead of 4(B)(1)</td><td>Ad hoc.</td><td><ins class="chg">Reverse in 4(B)(1) and reclaim the same amount in 4(AA) of a later 3B</ins>.</td><td>Alone.</td><td class="src"><a class="mk" href="#f15">[15]</a></td></tr>
+        <tr><td class="sl">11</td><td class="area">Tax paid in audit on an invoice the buyer needs credit for</td><td>Report in GSTR-1, then cut 3B liability to avoid paying twice.</td><td><ins class="chg">Declare the invoice in DRC-03 Part B within 7 days</ins>; it lands in GSTR-1 and buyer's 2B <ins class="chg">without fresh liability</ins>.</td><td>Alone, inside 7 days.</td><td class="src"><a class="mk" href="#f9">[9]</a> <a class="mk" href="#f14">[14]</a></td></tr>
+        <tr><td class="sl">12</td><td class="area">Statement balance (PMT-02A or PMT-02B) looks wrong</td><td>Edit the 3B figure; the statements are advisory.</td><td><ins class="chg">File PMT-04 and wait</ins>. <ins class="chg">Meanwhile the wrong balance caps the claim</ins>.</td><td>Needs the officer.</td><td class="src"><a class="mk" href="#f7">[7]</a> <a class="mk" href="#f13">[13]</a></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="sec view">
+  <div class="mg"><p class="note">What we supported, and the field reason for each. No praise: each point is field practice, then the proposal, then the proper way.</p><span class="tab"><span>filed</span><span>30-11-2026</span></span></div>
+  <div class="tx">
+    <h2 class="h">4. What we support, and why.</h2>
+    <p class="prose">Six changes fix real field problems. We supported them, and attached asks where the fix is incomplete. Numbers (G1-G7, C1-C12) follow the working list used during the review; see <a href="../how/">How this was made</a>.</p>
+    <ol class="views">
+      <li><div class="vh"><span class="n">G1.</span>Mismatch intimations end at the source.</div>
+        <dl class="pos"><dt>Today</dt><dd>DRC-01B (Rule 88C) when 3B tax is below GSTR-1; DRC-01C (Rule 88D) when 3B ITC is above 2B. Each needs a reply or a payment, every month.</dd>
+        <dt>Proposal</dt><dd>Both rules omitted from a prospective date <a class="mk" href="#f8">[8]</a>. 3B cannot differ, so there is nothing to flag.</dd>
+        <dt>We asked</dt><dd>Supported, paired with C10: the letters stop, but s.61 scrutiny and s.74A notices built on 2A-versus-3B must stop too.</dd>
+        <dt>Why</dt><dd>The single largest saving in monthly reply work for a typical client, but only if the comparison is not simply moved to scrutiny.</dd></dl>
+        <p class="filed">Filed under: Draft Circular in Annexure C (with C10).</p></li>
+      <li><div class="vh"><span class="n">G2.</span>GSTR-1A becomes a real correction tool.</div>
+        <dl class="pos"><dt>Today</dt><dd>GSTR-1A covers only the current period and cannot change the buyer's GSTIN, so old errors were fixed by editing 3B by hand.</dd>
+        <dt>Proposal</dt><dd>Earlier periods allowed within s.37(3); GSTIN bar struck; still optional, no late fee <a class="mk" href="#f10">[10]</a>.</dd>
+        <dt>We asked</dt><dd>The portal computes s.50 interest on earlier-period additions and shows it in 3B, which the taxpayer accepts or corrects with reasons. Also state that FY 2026-27 liability fixes after April 2027 run through the GSTR-1/1A amendment tables.</dd>
+        <dt>Why</dt><dd>The draft moves old-period tax into the current 3B but is silent on who computes interest for the delay. Left to guesswork, it becomes a later notice.</dd></dl>
+        <p class="filed">Filed under: Draft Amendment in FORM GSTR-1A.</p></li>
+      <li><div class="vh"><span class="n">G3.</span>The DRC-03 double-payment trap is closed.</div>
+        <dl class="pos"><dt>Today</dt><dd>Tax paid in audit through DRC-03; reporting the invoice in GSTR-1 adds the same tax to 3B again. The supplier pays twice, or cuts 3B and gets DRC-01B, or skips GSTR-1 and the buyer loses ITC.</dd>
+        <dt>Proposal</dt><dd>DRC-03 Part B: declare the invoices within 7 days; they go to GSTR-1 (locked) and the buyer's 2B with no second liability <a class="mk" href="#f9">[9]</a> <a class="mk" href="#f14">[14]</a>.</dd>
+        <dt>We asked</dt><dd>Supported; the detailed asks are in C8.</dd>
+        <dt>Why</dt><dd>Part B is not limited to s.73. The draft Rule 142 names every route: before notice s.73(5), s.74(5), s.74A(8)(i), (9)(i); after notice s.73(8), s.74(8), s.74A(8)(ii), (9)(ii); and s.129. The buyer's side is where the section matters, through s.17(5)(i) (see C8).</dd></dl>
+        <p class="filed">Filed under: Draft Amendment in FORM GST DRC-03.</p></li>
+      <li><div class="vh"><span class="n">G4.</span>Credit notes: more room, but linked and checked.</div>
+        <dl class="pos"><dt>Today</dt><dd>A credit note can be kept pending on IMS for one tax period (portal practice <a class="mk" href="#f18">[18]</a>). Most carry no invoice reference, so buyers reject by reflex. Credit notes are at times issued to a GSTIN other than the buyer on the original invoice.</dd>
+        <dt>Proposal</dt><dd>Monthly filers get one more month; quarterly unchanged; now in Rule 60(6A) with a hard stop and deemed acceptance <a class="mk" href="#f3">[3]</a>. Linking a CN to its invoice is "purely voluntary" (p 7).</dd>
+        <dt>We asked</dt><dd>(1) The same extra time for QRMP recipients. (2) Linking mandatory for B2B credit notes that relate to identifiable invoices (sales returns, rate or value corrections, deficiency); a list of one or more invoices per CN; no amount split; period or turnover discounts under s.15(3)(b) quote the period and agreement instead; phase in with e-invoicing. (3) Portal check: the CN's recipient GSTIN must match the GSTIN of every linked invoice, as corrected through GSTR-1A.</dd>
+        <dt>Why</dt><dd>Linking is many-to-many: one CN can cover three invoices, three invoices can get two CNs. s.34(1) allows "one or more" credit notes for "one or more" invoices, so a single-invoice field cannot work, but a list can. The GSTIN check plugs the invoice-to-A, credit-note-to-B practice. Interest during the window went to C3; a "disputed" status went to C2.</dd></dl>
+        <p class="filed">Filed under: IMS rules (parity) and FORM GSTR-1 (linking, GSTIN check).</p></li>
+      <li><div class="vh"><span class="n">G5.</span>Reversal and reclaim get a legal trail.</div>
+        <dl class="pos"><dt>Today</dt><dd>Reclaims shown twice, in 4(A)(5) and 4(D)(1), under Circular 170/02/2022; excess permanent reversals (including the Rule 42/43 true-up) have no route and are netted informally.</dd>
+        <dt>Proposal</dt><dd>Table 4(AA), PMT-02A and PMT-02B (Rules 86C, 86D), PMT-10 for excess reversals <a class="mk" href="#f7">[7]</a> <a class="mk" href="#f13">[13]</a>.</dd>
+        <dt>We asked</dt><dd>Retain; the weak spots are C6 (time limit) and C7 (opening balances as caps).</dd>
+        <dt>Why</dt><dd>A traceable route replaces a workaround; the risks sit in the caps and the deadline, not in the design.</dd></dl>
+        <p class="filed">Filed under: Electronic Credit Reversal and Reclaim Statement; PMT-10.</p></li>
+      <li><div class="vh"><span class="n">G6.</span>ISD ineligible credit stops being reversed twice.</div>
+        <dl class="pos"><dt>Today</dt><dd>The branch reverses ineligible ISD credit again in 4(B)(1), and ISD credit notes on ineligible credit cut eligible ITC in 4(A)(4).</dd>
+        <dt>Proposal</dt><dd>Flows to 4(D)(2) as ineligible; ISD credit notes net against 4(D)(2) <a class="mk" href="#f11">[11]</a>.</dd>
+        <dt>We asked</dt><dd>Retain in the final rules.</dd>
+        <dt>Why</dt><dd>A clean fix with no new burden.</dd></dl>
+        <p class="filed">Filed under: Draft Amendment in FORM GSTR-2B.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec view">
+  <div class="mg"><p class="note">Where the proposal shifts control away from the taxpayer, and the exact ask on each.</p><span class="tab"><span>filed</span><span>30-11-2026</span></span></div>
+  <div class="tx">
+    <h2 class="h">5. Concerns, and what we asked for.</h2>
+    <ol class="views">
+      <li><div class="vh"><span class="n">C1.</span>The lock and self-assessment.</div>
+        <dl class="pos"><dt>Today</dt><dd>3B is self-assessed (s.59) with a right to rectify (s.39(9)); the portal pre-fills, the taxpayer can change.</dd>
+        <dt>Proposal</dt><dd>Rule 61(1A)(i) and (1B)(i): 3B "shall not be at variance" with GSTR-1/1A/IFF and 2B <a class="mk" href="#f5">[5]</a>.</dd>
+        <dt>We asked</dt><dd>A proportionate restriction: a narrow, reason-coded edit in 3B liability with an audit trail visible to the officer, for genuine cases GSTR-1/1A cannot reach in time. And: s.16(4) is the recipient's right to claim within the limit; the lock must not make it depend on the supplier's action (C4) or on marking a document "pending" in advance.</dd>
+        <dt>Why</dt><dd>The Act now permits the lock: s.16(2)(aa) and s.38 on ITC, and s.39(1), which since the Finance Act 2025 (w.e.f. 1-10-2025) reads "subject to such conditions and restrictions" <a class="mk" href="#f19">[19]</a>. So the point is proportion, not legal basis. On s.16(4): CBIC will answer that Rule 60(6A) keeps a document pending till the s.16(4) limit, so only the manner changes. True only for those who decided in advance: an unmarked document is deemed accepted at 3B filing.</dd></dl>
+        <p class="filed">Filed under: Draft Amendment in FORM GSTR-3B.</p></li>
+      <li><div class="vh"><span class="n">C2.</span>A supplier's correction can be vetoed by the buyer.</div>
+        <dl class="pos"><dt>Today</dt><dd>A duplicate B2B invoice: pay the right tax in 3B, explain the DRC-01B. The fix is the supplier's.</dd>
+        <dt>Proposal</dt><dd>Only a downward amendment; if the buyer rejects it, GSTR-2B instruction 13 adds the tax back to the supplier; a rejected CN costs tax plus interest under Rule 67B. No reason needed to reject <a class="mk" href="#f6">[6]</a> <a class="mk" href="#f11">[11]</a>.</dd>
+        <dt>We asked</dt><dd>(a) A reason code for every rejection. (b) A supplier dispute route to the officer before add-back, with a time limit. (c) A "disputed" status for credit notes: buyer reverses under protest, no add-back yet, interest on the side found wrong.</dd>
+        <dt>Why</dt><dd>Otherwise the supplier pays tax on a supply that never happened, with no route of its own.</dd></dl>
+        <p class="filed">Filed under: IMS rules.</p></li>
+      <li><div class="vh"><span class="n">C3.</span>One credit note, interest on both sides.</div>
+        <dl class="pos"><dt>Today</dt><dd>Pending for one period, no interest for the wait.</dd>
+        <dt>Proposal</dt><dd>Buyer pays s.50(3) interest while a CN is pending if invoice ITC was used (Rule 60(6A)(v)); supplier pays tax plus interest from the original due date if rejected (Rule 67B).</dd>
+        <dt>We asked</dt><dd>No interest inside the pending window the Rule itself allows; once settled, interest on one side only, the side found wrong.</dd>
+        <dt>Why</dt><dd>Using a legal verification period is not a delay. Without this, G4's extra month is paid for in interest.</dd></dl>
+        <p class="filed">Filed under: IMS rules.</p></li>
+      <li><div class="vh"><span class="n">C4.</span>No self-help after a wrong click on IMS.</div>
+        <dl class="pos"><dt>Today</dt><dd>Fix the ITC in the next 3B.</dd>
+        <dt>Proposal</dt><dd>After 3B is filed, only the supplier's re-reporting can fix it (circular paras 2.6.2-2.6.3, pp 90-91) <a class="mk" href="#f15">[15]</a>.</dd>
+        <dt>We asked</dt><dd>A recipient-side rectification in the style of PMT-10, checked by the portal against the supplier's original GSTR-1, within the s.39(9) limit, no supplier action.</dd>
+        <dt>Why</dt><dd>Buyers with hundreds of vendors will lose credit to vendor indifference; this is where the s.16(4) right depends on someone else.</dd></dl>
+        <p class="filed">Filed under: IMS rules; PMT-10.</p></li>
+      <li><div class="vh"><span class="n">C5.</span>GSTR-2B should be generated every month, regardless.</div>
+        <dl class="pos"><dt>Today</dt><dd>2B withheld while the previous 3B is unfiled (advisory 16-11-2024 <a class="mk" href="#f17">[17]</a>).</dd>
+        <dt>Proposal</dt><dd>Withholding written into Rule 60(8); 3B with ITC cannot be filed before its 2B; and no 2B at all for a period whose return is filed before the 2B date (Rule 60(7), p 13 - verified on the text) <a class="mk" href="#f4">[4]</a>.</dd>
+        <dt>We asked</dt><dd>Generate 2B on schedule every month, like 2A, whatever the default. Block only the 3B claim where the law requires it (s.39(10)). Clarify whether the chain runs per quarter or per IFF month for QRMP.</dd>
+        <dt>Why</dt><dd>2B is an information statement. Practitioners use it for reconciliation, reporting and to compute the net payable (output less input), including for a client who has fallen behind and needs to know what to pay. Withholding it does not stop a defaulter; it blinds everyone and forces a rebuild from IMS by hand.</dd></dl>
+        <p class="filed">Filed under: Draft Amendment in FORM GSTR-2B.</p></li>
+      <li><div class="vh"><span class="n">C6.</span>The taxpayer's clock closes; the department's stays open.</div>
+        <dl class="pos"><dt>Today</dt><dd>Errors in the taxpayer's favour surface in GSTR-9/9C (due 31 December) or in audit, and are argued informally.</dd>
+        <dt>Proposal</dt><dd>PMT-10 and GSTR-1/1A corrections close at the s.39(9) proviso / s.37(3) limit: 30 November after the FY, or the annual return if earlier.</dd>
+        <dt>We asked</dt><dd>(a) In any audit or s.74A proceeding, allow excess reversals and eligible ITC in the taxpayer's favour in the same proceeding and compute the demand net. (b) PMT-10 till the GSTR-9/9C due date; this needs a change to the s.39(9) proviso.</dd>
+        <dt>Why</dt><dd>s.74A gives the department 42 months from the annual return due date (verified). The old draft asked for "till the s.16(4) limit", but s.16(4) is the same 30 November date, so that asked for nothing; it was replaced.</dd></dl>
+        <p class="filed">Filed under: Insertion of FORM GST PMT-10.</p></li>
+      <li><div class="vh"><span class="n">C7.</span>Hurried opening balances become hard caps.</div>
+        <dl class="pos"><dt>Today</dt><dd>Opening balances of the reversal and RCM statements were declared in 2023 and 2024, often as estimates or zero; the statements are advisory.</dd>
+        <dt>Proposal</dt><dd>PMT-02A and PMT-02B balances cap reclaims and RCM ITC; disputes go to PMT-04 with no time limit for the officer.</dd>
+        <dt>We asked</dt><dd>A one-time re-declaration window before April 2027 with working papers; PMT-04 decided in 30 days, else the declared figure stands; a rule on carrying March 2027 balances forward.</dd>
+        <dt>Why</dt><dd>A wrong cap blocks legitimate credit for an open-ended period.</dd></dl>
+        <p class="filed">Filed under: Electronic Credit Reversal and Reclaim Statement; RCM Statement; PMT-04.</p></li>
+      <li><div class="vh"><span class="n">C8.</span>DRC-03 Part B is tight and final.</div>
+        <dl class="pos"><dt>Today</dt><dd>Audit payments are made at the close of an audit against the officer's working sheet, before the invoice break-up is ready.</dd>
+        <dt>Proposal</dt><dd>7 days; no edit once in GSTR-1; interest still payable; silent on payments before April 2027.</dd>
+        <dt>We asked</dt><dd>30 days; one edit before GSTR-1; cover payments from FY 2024-25; amend s.16(4) so the buyer's limit runs from the Part B date (like s.16(5), (6)); confirm our reading of s.17(5)(i).</dd>
+        <dt>Why</dt><dd>s.17(5)(i) now blocks only "section 74 in respect of any period up to Financial Year 2023-24" (Act 15 of 2024, w.e.f. 1-11-2024) <a class="mk" href="#f19">[19]</a>. So Part B helps the buyer for s.73 and all s.74A payments, but not for old s.74 periods. A Rule cannot extend s.16(4); only the Act can.</dd></dl>
+        <p class="filed">Filed under: Draft Amendment in FORM GST DRC-03.</p></li>
+      <li><div class="vh"><span class="n">C10.</span>Intimations go, scrutiny does not.</div>
+        <dl class="pos"><dt>Today</dt><dd>Many s.61 notices and demands rest on 2A-versus-3B or GSTR-1-versus-3B comparisons, years later.</dd>
+        <dt>Proposal</dt><dd>Silent on scrutiny.</dd>
+        <dt>We asked</dt><dd>Clarify that from April 2027, where 3B matches GSTR-1 and 2B, no such difference is raised under s.61 or s.74A; officers look at IMS actions instead. Also clarify how 4(AA) reclaims and PMT-10 credits count in Net ITC for refunds (Rule 89(4), (5)).</dd>
+        <dt>Why</dt><dd>2A and 2B differ by design (rejected, pending, late-filed documents), so a 2A comparison will keep producing false differences.</dd></dl>
+        <p class="filed">Filed under: Draft Circular in Annexure C.</p></li>
+      <li><div class="vh"><span class="n">C11.</span>Transition: credit still within time when the lock starts.</div>
+        <dl class="pos"><dt>Today</dt><dd>A February 2027 invoice in February's 2B, missed in that 3B, can be claimed in any later 3B till 30 November 2027 (s.16(4)).</dd>
+        <dt>Proposal</dt><dd>No transition clause; only "from the return period of April, 2027" (p 10). Rule 61(1B) has no clause for earlier-period ITC (checked).</dd>
+        <dt>We asked</dt><dd>A one-time "unclaimed ITC" statement for periods before April 2027 (2B less 3B, per period, as DRC-01C already computes), claimable in any 3B up to that year's s.16(4) limit.</dd>
+        <dt>Why</dt><dd>From April 2027 3B ITC must equal that month's 2B; the February document is not in it, so credit still legally within time has no table. Raised by Triyambak during the review.</dd></dl>
+        <p class="filed">Filed under: Others.</p></li>
+      <li><div class="vh"><span class="n">C12.</span>No freeze before filing.</div>
+        <dl class="pos"><dt>Today</dt><dd>Once "Proceed to payment" is clicked or credit is posted, 3B freezes though it is not filed. A first-time filer, or anyone who spots an error at that screen, must file with the error or not file.</dd>
+        <dt>Proposal</dt><dd>Silent. Under the lock, pre-filing fixes run through GSTR-1A (liability) and an IMS change plus "Compute GSTR-2B" (ITC); only 3.1(d), 4(B), 4(AA) and interest stay editable.</dd>
+        <dt>We asked</dt><dd>Until filed with DSC/EVC, every field the lock allows stays editable; a GSTR-1A or IMS change made before filing refreshes 3B, with "Reset to latest" reversing any offset already posted.</dd>
+        <dt>Why</dt><dd>A freeze before filing defeats both pre-filing routes and leaves the taxpayer with a correct GSTR-1A and a 3B stuck on old numbers. Raised by Triyambak during the review.</dd></dl>
+        <p class="filed">Filed under: Draft Amendment in FORM GSTR-3B.</p></li>
+      <li><div class="vh"><span class="n">G7 + C9.</span>Implementation: once, complete, unhurried.</div>
+        <dl class="pos"><dt>Today</dt><dd>IMS (October 2024), the reversal and RCM statements (2023-2024) and 2B withholding came through advisories close to their start dates, followed by more advisories and clarifications. Taxpayers, practitioners and software vendors learnt them at different times; compliance diverged and notices followed.</dd>
+        <dt>Proposal</dt><dd>Start from the April 2027 return period. The new GSTR-1 (nature-of-supply splits, new e-commerce tables 4E, 5C, 14, 14A, 15A, line-level references) needs ERP and API rebuilds; final rules realistically land in January-March 2027.</dd>
+        <dt>We asked</dt><dd>One complete package (final Rules, forms, GSTR-1 schema, offline tool, circular, FAQs) at least six months before go-live, with no serial advisories after; GSTR-1 format and ledgers first, the lock afterwards; a first quarter where the lock warns but does not block; transition rules settled first; no changes in year one except error fixes.</dd>
+        <dt>Why</dt><dd>People need time to understand the system and vendors need time to build it. The original G7 praised the five-month lead time; that contradicted C9 and was praise from an interested party, so it became this ask.</dd></dl>
+        <p class="filed">Filed under: Others; FORM GSTR-1 (schema timing).</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec view">
+  <div class="mg"><p class="note">The six open questions from the first draft, and where each one went.</p><span class="tab"><span>filed</span><span>30-11-2026</span></span></div>
+  <div class="tx">
+    <h2 class="h">6. Open questions: where each landed.</h2>
+    <div class="tw"><table class="sched qmap">
+      <thead><tr><th class="sl">No.</th><th>Question</th><th>Outcome</th></tr></thead>
+      <tbody>
+        <tr><td class="sl">1</td><td>Can a taxpayer pay more than GSTR-1 shows?</td><td>Narrowed: advances already have GSTR-1 Table 11A ("tax amount to be added to output tax liability", p 28). Asked to confirm 11A less 11B auto-populates 3B 3.1, and the route for any other extra payment without double tax. Filed in GSTR-1 and GSTR-3B.</td></tr>
+        <tr><td class="sl">2</td><td>Who computes s.50 interest on earlier-period additions?</td><td>Asked as a portal computation, accept or correct. GSTR-1A (G2).</td></tr>
+        <tr><td class="sl">3</td><td>How do March 2027 balances carry into PMT-02A/02B?</td><td>Asked in C7 and in the implementation ask.</td></tr>
+        <tr><td class="sl">4</td><td>Do refund computations move to GSTR-1 and 2B?</td><td>Asked how 4(AA) and PMT-10 count in Net ITC under Rule 89(4), (5); align RFD-01. Circular (C10).</td></tr>
+        <tr><td class="sl">5</td><td>QRMP: chain per quarter or per IFF month?</td><td>Asked in C5, GSTR-2B.</td></tr>
+        <tr><td class="sl">6</td><td>Reason code for rejection?</td><td>Asked in C2, IMS rules.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="sec view">
+  <div class="mg"><p class="note">Points where the first draft was wrong or thin, and what changed it.</p><span class="tab"><span>review</span><span>30-11-2026</span></span></div>
+  <div class="tx">
+    <h2 class="h">7. Corrections made on the way.</h2>
+    <ol class="steps">
+      <li><span class="m done"></span><span><b>s.39(1) legal basis.</b> A lookup on a 2022 consolidated copy said s.39(1) lacked "conditions and restrictions", and the draft argued the lock rested on thin ground. The India Code text as on 11-06-2026 shows the words were inserted by the Finance Act 2025 (w.e.f. 1-10-2025). C1 was rewritten as a proportionality ask before filing.</span></li>
+      <li><span class="m done"></span><span><b>s.16(4) date.</b> 30 November or the annual return, whichever earlier - the same date as the s.39(9) proviso. The C6 ask "till the s.16(4) limit" was empty and was replaced.</span></li>
+      <li><span class="m done"></span><span><b>DRC-03 sections.</b> Part B covers s.73, s.74, s.74A and s.129 payments, not s.73 only; the buyer-side limit comes from s.17(5)(i), now confined to old s.74 periods.</span></li>
+      <li><span class="m done"></span><span><b>Credit note linking.</b> A one-invoice link cannot handle many-to-many cases; the ask became a list per CN, no amount split, period reference for turnover discounts, plus a GSTIN match.</span></li>
+      <li><span class="m done"></span><span><b>Nil-ITC early filer.</b> The claim that no 2B is generated if 3B is filed before the 2B date was checked against Rule 60(7) (p 13) and kept.</span></li>
+      <li><span class="m done"></span><span><b>Page cites.</b> Commencement is p 10 (not p 7); circular paras 2.6.2-2.6.3 are pp 90-91.</span></li>
+      <li><span class="m done"></span><span><b>Tone.</b> No praise in the filing; each point is field practice, proposal, proper way; dated examples.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec view">
+  <div class="mg"><p class="note">What was filed, and where the record sits.</p><span class="tab"><span>closed</span><span>30-11-2026</span></span></div>
+  <div class="tx">
+    <h2 class="h">8. Filing.</h2>
+    <ol class="steps">
+      <li><span class="m done"></span><span>Read the Note, draft Rules, forms and circular (93 pages), tracked changes checked on the page images.<span class="stw">done</span></span></li>
+      <li><span class="m done"></span><span>Interactive explainer: <a href="../locked-form/">The Locked Form</a>, GSTR-3B box by box, today against April 2027.<span class="stw">done</span></span></li>
+      <li><span class="m done"></span><span>Every view reviewed one by one with Triyambak on 30-11-2026, with statute checks against the current Act; see <a href="../how/">How this was made</a>.<span class="stw">done</span></span></li>
+      <li><span class="m done"></span><span>Submitted on MyGov on 30-11-2026 by S Triyambaka Patro: 12 suggestions, one per area (PMT-02A and PMT-02B left out, covered under the Rule 86C and 86D areas). The positions as filed are set out in sections 4 and 5 above.<span class="stw">filed</span></span></li>
+    </ol>
+    <div class="fnsep"></div>
+    <ol class="fn">
+      <li id="f1"><b>1</b><span>Note, paras 1-9, pp 2-10 of the consultation PDF (Annexure X), dated 31-10-2026.</span></li>
+      <li id="f2"><b>2</b><span>Annexure A(a), proviso to Rule 59(1), p 11.</span></li>
+      <li id="f3"><b>3</b><span>Annexure A(b), new Rule 60(6A)(i)-(v), pp 11-13.</span></li>
+      <li id="f4"><b>4</b><span>Annexure A(c)-(d), Rule 60(7), (8) with proviso, new (9), pp 13-15.</span></li>
+      <li id="f5"><b>5</b><span>Annexure A(e), Rule 61(1) proviso and new sub-rules (1A), (1B), pp 16-18; text confirmed as inserted on the page image.</span></li>
+      <li id="f6"><b>6</b><span>Annexure A(f), new Rule 67B, p 18.</span></li>
+      <li id="f7"><b>7</b><span>Annexure A(g)-(h), new Rules 86C and 86D, pp 18-19.</span></li>
+      <li id="f8"><b>8</b><span>Annexure A(i)-(l), Rules 85(7), 86(6), 87(12); omission of Rules 88C and 88D from a prospective date, pp 19-20.</span></li>
+      <li id="f9"><b>9</b><span>Annexure A(m), provisos to Rule 142(2) and (3), pp 20-21.</span></li>
+      <li id="f10"><b>10</b><span>Annexure B, FORM GSTR-1 pp 22-40 and GSTR-1A pp 40-54; GSTIN bar in GSTR-1A instruction 4 struck, p 53.</span></li>
+      <li id="f11"><b>11</b><span>Annexure B, FORM GSTR-2B pp 54-70; new instruction 13 on add-back to the supplier, p 66; new Table 6, pp 62 and 70.</span></li>
+      <li id="f12"><b>12</b><span>Annexure B, FORM GSTR-3B Table 4 and instructions 6-7, pp 70-71; Table 4(D)(1) struck on the page image.</span></li>
+      <li id="f13"><b>13</b><span>Annexure B, FORM GST PMT-02A, PMT-02B, PMT-04, PMT-10, pp 72-77.</span></li>
+      <li id="f14"><b>14</b><span>Annexure B, FORM GST DRC-03 Part B, Tables 7A-7B and notes 4-7, pp 78-81.</span></li>
+      <li id="f15"><b>15</b><span>Annexure C, draft circular on reporting ITC in GSTR-3B, paras 2.1-2.7, pp 82-93.</span></li>
+      <li id="f16"><b>16</b><span>MyGov Innovate India consultation, open 01-11-2026 to 30-11-2026. Submit form (seen 30-11-2026): 14 fixed areas, each with Suggestion and optional Justification (20-1,000 words) and an optional PDF (2 MB); Save Draft available; after Submit nothing can be edited.</span></li>
+      <li id="f17"><b>17</b><span>Existing practice, not from the consultation PDF: GSTN advisory on GSTR-2B and IMS, 16-11-2024 (2B not generated while previous 3B unfiled; Compute GSTR-2B on demand).</span></li>
+      <li id="f18"><b>18</b><span>Existing practice, not from the consultation PDF: GSTN advisories of 23-09-2025 and 17-10-2025 (pending option for credit notes for one tax period from the October 2025 period; declare ITC reversal amount on accepting a CN).</span></li>
+      <li id="f19"><b>19</b><span>CGST Act, 2017, India Code text as on 11-06-2026: s.39(1) "subject to such conditions and restrictions" substituted by Act 7 of 2025, s.128 (w.e.f. 1-10-2025); s.17(5)(i) "section 74 in respect of any period up to Financial Year 2023-24" substituted by Act 15 of 2024, s.119 (w.e.f. 1-11-2024); s.16(4) 30 November or annual return, whichever earlier. s.74A(2): notice within 42 months of the annual return due date (CBIC, read 30-11-2026).</span></li>
+    </ol>
+  </div>
+</section>
+</div>
